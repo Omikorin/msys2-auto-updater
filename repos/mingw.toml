@@ -45,13 +45,23 @@ members = [
   "mingw-w64-polly",
 ]
 
-[groups.pylint]
-mode = "soft"
-members = ["mingw-w64-python-astroid", "mingw-w64-python-pylint"]
+## --> Python groups
+
+[groups.httpx2]
+mode = "lockstep"
+propagate_version = true
+members = [
+  "mingw-w64-python-httpcore2",
+  "mingw-w64-python-httpx2",
+]
 
 [groups.fastapi]
 mode = "soft"
 members = ["mingw-w64-python-fastapi", "mingw-w64-python-sqlmodel"]
+
+[groups.pylint]
+mode = "soft"
+members = ["mingw-w64-python-astroid", "mingw-w64-python-pylint"]
 
 [groups.pytest]
 mode = "soft"
