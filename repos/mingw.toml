@@ -103,6 +103,7 @@ members = [
 [groups.zathura]
 mode = "soft"
 members = [
+  "mingw-w64-girara",
   "mingw-w64-zathura",
   "mingw-w64-zathura-djvu",
   "mingw-w64-zathura-pdf-mupdf",
