@@ -6,12 +6,14 @@ import logging
 import os
 import tomllib
 from collections import Counter
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from bot import filters, github_ops, pkgbuild, planner, python_compat
 from bot.discovery import msys2_api, nvchecker_gen
+from bot.handlers import rebuild as _rebuild_handler  # noqa: F401  # noqa: F401
 from bot.handlers import shared_tarball as _shared_tarball_handler  # noqa: F401
 from bot.handlers import standard as _standard_handler  # noqa: F401
 from bot.handlers.base import get_group_handler, get_handler
@@ -167,7 +169,9 @@ def main() -> None:
     )
     skipped.extend(py_skipped)
 
-    effective_slots = slots if args.new_prs is not None else (max_open if args.dry_run else slots)
+    effective_slots = (
+        slots if args.new_prs is not None else (max_open if args.dry_run else slots)
+    )
     plans, plan_skipped = planner.build_plans(
         kept,
         rules,
@@ -191,9 +195,27 @@ def main() -> None:
             aborted = False
 
             if plan.handler:
+                non_rebuilds = [c for c in plan.items if not c.is_rebuild]
+                rebuilds = [c for c in plan.items if c.is_rebuild]
+                group_plan = replace(plan, items=non_rebuilds)
                 group_results = get_group_handler(plan.handler).apply_plan(
-                    args.repo, plan, extra_env
+                    args.repo, group_plan, extra_env
                 )
+                # Keep primary-first ordering from group handler, followed by rebuilds
+                plan.items = [*group_plan.items, *rebuilds]
+
+                if rebuilds and all(r.ok for r in group_results.values()):
+                    rebuild_handler = get_handler("rebuild")
+                    for item in rebuilds:
+                        group_results[item.pkg_dir] = rebuild_handler.apply(
+                            args.repo / item.pkg_dir,
+                            item.old_ver,
+                            item.new_ver,
+                            extra_env,
+                            pkgs=pkgs,
+                            dir_prefix=dir_prefix,
+                        )
+
                 for item in plan.items:
                     res = group_results.get(item.pkg_dir)
                     if res is None:
@@ -204,18 +226,23 @@ def main() -> None:
                     else:
                         github_ops.revert_pkg(args.repo, item.pkg_dir)
                         failures.append((item.pkg_dir, res.message))
-                        attempted[item.pkg_dir] = {
-                            "version": item.new_ver,
-                            "status": "failed",
-                            "reason": res.message,
-                            "at": now,
-                        }
+                        if not item.is_rebuild:
+                            attempted[item.pkg_dir] = {
+                                "version": item.new_ver,
+                                "status": "failed",
+                                "reason": res.message,
+                                "at": now,
+                            }
                         if plan.atomic:
                             aborted = True
                             break
             else:
                 for item in plan.items:
-                    handler_name = handler_map.get(item.pkg_dir, "standard")
+                    handler_name = (
+                        "rebuild"
+                        if item.is_rebuild
+                        else handler_map.get(item.pkg_dir, "standard")
+                    )
                     res = get_handler(handler_name).apply(
                         args.repo / item.pkg_dir,
                         item.old_ver,
@@ -229,12 +256,13 @@ def main() -> None:
                     else:
                         github_ops.revert_pkg(args.repo, item.pkg_dir)
                         failures.append((item.pkg_dir, res.message))
-                        attempted[item.pkg_dir] = {
-                            "version": item.new_ver,
-                            "status": "failed",
-                            "reason": res.message,
-                            "at": now,
-                        }
+                        if not item.is_rebuild:
+                            attempted[item.pkg_dir] = {
+                                "version": item.new_ver,
+                                "status": "failed",
+                                "reason": res.message,
+                                "at": now,
+                            }
                         if plan.atomic:
                             aborted = True
                             break
@@ -266,12 +294,19 @@ def main() -> None:
                 continue
 
             for item in succeeded:
-                github_ops.commit_pkg(args.repo, item.pkg_dir, item.new_ver)
-                attempted[item.pkg_dir] = {
-                    "version": item.new_ver,
-                    "status": "opened",
-                    "at": now,
-                }
+                github_ops.commit_pkg(
+                    args.repo,
+                    item.pkg_dir,
+                    item.new_ver,
+                    is_rebuild=item.is_rebuild,
+                    rebuild_for=item.rebuild_for,
+                )
+                if not item.is_rebuild:
+                    attempted[item.pkg_dir] = {
+                        "version": item.new_ver,
+                        "status": "opened",
+                        "at": now,
+                    }
 
             plan.items = succeeded
             url = github_ops.push_and_open_pr(

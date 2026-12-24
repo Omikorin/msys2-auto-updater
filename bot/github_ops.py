@@ -78,10 +78,22 @@ def revert_pkg(repo_path: Path, pkg_dir: str) -> None:
     _run(["git", "clean", "-fdx", pkg_dir], cwd=repo_path, check=False)
 
 
-def commit_pkg(repo_path: Path, pkg_dir: str, new_ver: str) -> None:
+def commit_pkg(
+    repo_path: Path,
+    pkg_dir: str,
+    new_ver: str,
+    *,
+    is_rebuild: bool = False,
+    rebuild_for: str = "",
+) -> None:
     short = pkg_dir.removeprefix("mingw-w64-")
+    msg = (
+        f"{short}: rebuild for {rebuild_for}"
+        if is_rebuild
+        else f"{short}: update to {new_ver}"
+    )
     _run(["git", "add", pkg_dir], cwd=repo_path)
-    _run(["git", "commit", "-m", f"{short}: update to {new_ver}"], cwd=repo_path)
+    _run(["git", "commit", "-m", msg], cwd=repo_path)
 
 
 def push_and_open_pr(
@@ -97,10 +109,23 @@ def push_and_open_pr(
         cwd=repo_path,
     )
 
-    rows = [
-        f"| `{c.pkg_dir}` | `{c.old_ver}` | `{c.new_ver}` | {c.pkg.patch_count if c.pkg else '?'} | `{c.source}` |"
-        for c in plan.items
-    ]
+    rows = []
+    for c in plan.items:
+        new_col = (
+            f"rebuild (`pkgrel+1` for `{c.rebuild_for}`)"
+            if c.is_rebuild
+            else f"`{c.new_ver}`"
+        )
+        patches = c.pkg.patch_count if c.pkg else "?"
+        rows.append(
+            f"| `{c.pkg_dir}` | `{c.old_ver}` | {new_col} | {patches} | `{c.source}` |"
+        )
+
+    footer = (
+        "_Atomic PR: all packages in this group/rebuild must be updated together (one commit per package)._"
+        if plan.atomic
+        else "_One commit per package; failing packages in a batch can be dropped independently._"
+    )
     body = "\n".join(
         [
             "Automated version update.",
@@ -109,7 +134,7 @@ def push_and_open_pr(
             "|---|---|---|---|---|",
             *rows,
             "",
-            "_One commit per package; failing packages in a batch can be dropped independently._",
+            footer,
         ]
     )
 

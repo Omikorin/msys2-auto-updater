@@ -85,6 +85,50 @@ def _apply_constraints(
             )
 
 
+def _resolve_rebuilds(
+    candidates: list[Candidate],
+    rules: dict[str, Any],
+    pkgs: dict[str, PkgInfo],
+    open_pr_pkgs: set[str],
+) -> tuple[list[Candidate], list[SkippedItem], dict[str, list[str]]]:
+    """Check [[rebuilds]] triggers and block any whose target has an open PR."""
+    rebuild_rules = rules.get("rebuilds", [])
+    by_dir = {c.pkg_dir: c for c in candidates}
+    skipped: list[SkippedItem] = []
+    active_rebuilds: dict[str, list[str]] = defaultdict(list)
+
+    for rule in rebuild_rules:
+        pkg_dir = rule["package"]
+        cand = by_dir.get(pkg_dir)
+        if cand is None:
+            continue
+        threshold = _BUMP_RANK.get(rule.get("when", "major"), 3)
+        if _bump_rank(cand.old_ver, cand.new_ver) < threshold:
+            continue
+
+        targets: list[str] = list(rule.get("rebuild", []))
+        blocked: str | None = None
+        for t in targets:
+            if t in open_pr_pkgs:
+                blocked = f"rebuild_target_open_pr:{t}"
+                break
+            if t not in pkgs:
+                blocked = f"rebuild_target_missing:{t}"
+                break
+
+        if blocked:
+            c = by_dir.pop(pkg_dir)
+            skipped.append(
+                SkippedItem(c.pkg_dir, c.old_ver, c.new_ver, c.source, blocked)
+            )
+        else:
+            for t in targets:
+                if t not in active_rebuilds[pkg_dir]:
+                    active_rebuilds[pkg_dir].append(t)
+
+    return list(by_dir.values()), skipped, dict(active_rebuilds)
+
+
 def _collect_connected_component(
     seed: str,
     pool: set[str],
@@ -123,6 +167,10 @@ def build_plans(
     candidates, constraint_skipped, active_reqs = _apply_constraints(
         candidates, rules, inferred_reqs=inferred_reqs
     )
+    candidates, rebuild_skipped, active_rebuilds = _resolve_rebuilds(
+        candidates, rules, pkgs=pkgs, open_pr_pkgs=open_pr_pkgs
+    )
+    constraint_skipped.extend(rebuild_skipped)
     by_dir = {c.pkg_dir: c for c in candidates}
     used: set[str] = set()
     plans: list[PRPlan] = []
@@ -238,7 +286,9 @@ def build_plans(
         for m in members:
             expanded.update(_collect_connected_component(m, pool, req_graph))
 
-        group_items = [by_dir[m] for m in sorted(expanded)]
+        member_order = {m: i for i, m in enumerate(gcfg.get("members", []))}
+        ordered = sorted(expanded, key=lambda m: (member_order.get(m, 999), m))
+        group_items = [by_dir[m] for m in ordered]
         used.update(expanded)
         summary = ", ".join(
             f"{c.pkg_dir.removeprefix('mingw-w64-')} {c.new_ver}" for c in group_items
@@ -279,6 +329,66 @@ def build_plans(
                 items=items,
                 atomic=False,
                 required_pairs=_plan_reqs(cluster_set),
+            )
+        )
+
+    def _build_rebuild_candidates(
+        trigger: Candidate, targets: list[str]
+    ) -> list[Candidate]:
+        short_trigger = trigger.pkg_dir.removeprefix("mingw-w64-")
+        out: list[Candidate] = []
+        for t in targets:
+            if t in by_dir and t not in used:
+                used.add(t)
+                out.append(by_dir[t])
+            else:
+                tpkg = pkgs[t]
+                used.add(t)
+                out.append(
+                    Candidate(
+                        pkg_dir=t,
+                        old_ver=tpkg.pkgver,
+                        new_ver=tpkg.pkgver,
+                        source=f"rebuild:{short_trigger}",
+                        pkg=tpkg,
+                        is_rebuild=True,
+                        rebuild_for=f"{short_trigger} {trigger.new_ver}",
+                    )
+                )
+        return out
+
+    # attach rebuild targets to triggers already placed in a lockstep/group plan
+    for plan in plans:
+        extra: list[Candidate] = []
+        in_plan = {c.pkg_dir for c in plan.items}
+        for item in list(plan.items):
+            targets = [
+                t for t in active_rebuilds.get(item.pkg_dir, []) if t not in in_plan
+            ]
+            if targets:
+                extra.extend(_build_rebuild_candidates(item, targets))
+                in_plan.update(targets)
+                plan.atomic = True
+        plan.items.extend(extra)
+
+    # create dedicated PRs for remaining triggered rebuilds (e.g. wasmtime -> tree-sitter)
+    for trigger_dir, targets in active_rebuilds.items():
+        if len(plans) >= slots:
+            break
+        if trigger_dir in used or trigger_dir not in by_dir:
+            continue
+        trigger = by_dir[trigger_dir]
+        used.add(trigger_dir)
+        rebuilds = _build_rebuild_candidates(trigger, targets)
+        short = trigger_dir.removeprefix("mingw-w64-")
+        r_names = ", ".join(c.pkg_dir.removeprefix("mingw-w64-") for c in rebuilds)
+        plans.append(
+            PRPlan(
+                kind="rebuild",
+                branch=f"auto/{repo_name}-{short}-{trigger.new_ver}",
+                title=f"{short}: update to {trigger.new_ver} (rebuild {r_names})",
+                items=[trigger, *rebuilds],
+                atomic=True,
             )
         )
 

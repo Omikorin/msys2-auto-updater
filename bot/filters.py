@@ -44,6 +44,7 @@ def filter_candidates(
     max_patches_standalone = int(limits.get("max_patches_standalone", 2))
     max_patches_batch = int(limits.get("max_patches_batch", 1))
     allow_zero_minor = bool(limits.get("allow_zero_minor_bump", False))
+    allow_major_globs = list(limits.get("allow_major_globs", []))
 
     kept: list[Candidate] = []
     skipped: list[SkippedItem] = []
@@ -85,7 +86,8 @@ def filter_candidates(
         if v_new <= v_old:
             skip(c, "not_newer")
             continue
-        if v_new.major != v_old.major:
+        allow_major = any(fnmatch.fnmatch(c.pkg_dir, g) for g in allow_major_globs)
+        if v_new.major != v_old.major and not allow_major:
             skip(c, "major_bump")
             continue
         if v_old.major == 0 and v_new.minor != v_old.minor and not allow_zero_minor:

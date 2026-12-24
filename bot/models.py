@@ -35,9 +35,11 @@ class Candidate:
     pkg_dir: str
     old_ver: str
     new_ver: str
-    source: str  # "msys2_api" | "nvchecker"
+    source: str  # "msys2_api" | "nvchecker" | "lockstep:..." | "rebuild:..."
     pkg: PkgInfo | None = None
     notes: list[str] = field(default_factory=list)
+    is_rebuild: bool = False
+    rebuild_for: str = ""
 
 
 @dataclass
