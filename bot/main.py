@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import tomllib
+from collections import Counter
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from bot import filters, github_ops, pkgbuild, planner
+from bot.discovery import msys2_api, nvchecker_gen
+from bot.handlers import standard as _standard_handler  # noqa: F401 (registers default)
+from bot.handlers.base import get_handler
+from bot.models import Candidate, PRPlan, SkippedItem
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("bot.main")
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _save_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _write_summary(
+    repo_name: str,
+    dry_run: bool,
+    open_prs: int,
+    slots: int,
+    plans: list[PRPlan],
+    opened_urls: list[tuple[PRPlan, str]],
+    skipped: list[SkippedItem],
+    failures: list[tuple[str, str]],
+) -> None:
+    lines = [
+        f"## `{repo_name}` update run {'(DRY RUN)' if dry_run else ''}",
+        f"- Open PRs by me: **{open_prs}** | Available slots: **{slots}** | Planned PRs: **{len(plans)}**",
+        "",
+    ]
+
+    if opened_urls:
+        lines += ["### Opened PRs", ""]
+        for plan, url in opened_urls:
+            lines.append(f"- **{plan.title}** — {url}")
+        lines.append("")
+    elif plans:
+        lines += ["### Planned PRs", ""]
+        for plan in plans:
+            pkgs = ", ".join(
+                f"`{c.pkg_dir}` ({c.old_ver} -> {c.new_ver}, {c.source})"
+                for c in plan.items
+            )
+            lines.append(f"- **{plan.kind}** `{plan.title}`: {pkgs}")
+        lines.append("")
+
+    if failures:
+        lines += ["### Update Failures", ""]
+        for pkg_dir, msg in failures:
+            lines.append(f"- `{pkg_dir}`: {msg}")
+        lines.append("")
+
+    if skipped:
+        counts = Counter(s.reason.split(":", 1)[0] for s in skipped)
+        lines += ["### Skipped Summary", "", "| Reason | Count |", "|---|---|"]
+        for reason, cnt in counts.most_common():
+            lines.append(f"| `{reason}` | {cnt} |")
+        lines.append("")
+
+    summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+    text = "\n".join(lines) + "\n"
+    if summary_file:
+        with open(summary_file, "a", encoding="utf-8") as fh:
+            fh.write(text)
+    else:
+        print(text)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", type=Path, required=True)
+    ap.add_argument("--rules", type=Path, required=True)
+    ap.add_argument("--state", type=Path, required=True)
+    ap.add_argument(
+        "--overrides", type=Path, default=Path("repos/nvchecker-overrides.toml")
+    )
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--max-prs", type=int, default=None)
+    args = ap.parse_args()
+
+    rules = tomllib.loads(args.rules.read_text(encoding="utf-8"))
+    repo_cfg = rules["repo"]
+    limits = rules["limits"]
+    disc_cfg = rules.get("discovery", {})
+
+    upstream = repo_cfg["upstream"]
+    fork = repo_cfg["fork"]
+    max_open = args.max_prs if args.max_prs is not None else int(limits["max_open_prs"])
+
+    open_prs = github_ops.count_my_open_prs(upstream)
+    slots = max(0, max_open - open_prs)
+    log.info("Open PRs on %s: %d / %d (slots=%d)", upstream, open_prs, max_open, slots)
+    if slots == 0 and not args.dry_run:
+        _write_summary(repo_cfg["name"], False, open_prs, 0, [], [], [], [])
+        return
+
+    pkgs = pkgbuild.scan_repo(args.repo)
+    open_pr_pkgs = github_ops.list_open_pr_packages(upstream)
+    attempted = _load_json(args.state)
+
+    # discovery pipeline
+    candidates_by_dir: dict[str, Candidate] = {}
+    providers = disc_cfg.get("providers", ["msys2_api"])
+
+    if "msys2_api" in providers:
+        for c in msys2_api.discover(pkgs, repo_cfg):
+            candidates_by_dir[c.pkg_dir] = c
+
+    if "nvchecker" in providers:
+        ignored_dirs = {d for d in pkgs if filters.is_ignored(d, rules)}
+        nv_cands = nvchecker_gen.discover(
+            pkgs=pkgs,
+            overrides_path=args.overrides,
+            already_found=set(candidates_by_dir.keys()),
+            scope=disc_cfg.get("nvchecker_scope", "missing"),
+            ignored_dirs=ignored_dirs,
+        )
+        for c in nv_cands:
+            candidates_by_dir.setdefault(c.pkg_dir, c)
+
+    kept, skipped = filters.filter_candidates(
+        list(candidates_by_dir.values()), rules, attempted, open_pr_pkgs
+    )
+    effective_slots = max_open if args.dry_run else slots
+    plans = planner.build_plans(kept, rules, effective_slots)
+
+    opened_urls: list[tuple[PRPlan, str]] = []
+    failures: list[tuple[str, str]] = []
+    now = datetime.now(UTC).isoformat()
+    extra_env = repo_cfg.get("env", {})
+    handler_map = rules.get("handlers", {})
+
+    if not args.dry_run:
+        for plan in plans:
+            github_ops.checkout_clean_branch(args.repo, plan.branch)
+            succeeded: list[Candidate] = []
+            for item in plan.items:
+                handler_name = handler_map.get(item.pkg_dir, "standard")
+                handler = get_handler(handler_name)
+                res = handler.apply(
+                    args.repo / item.pkg_dir, item.old_ver, item.new_ver, extra_env
+                )
+                if res.ok:
+                    github_ops.commit_pkg(args.repo, item.pkg_dir, item.new_ver)
+                    succeeded.append(item)
+                    attempted[item.pkg_dir] = {
+                        "version": item.new_ver,
+                        "status": "opened",
+                        "at": now,
+                    }
+                else:
+                    github_ops.revert_pkg(args.repo, item.pkg_dir)
+                    failures.append((item.pkg_dir, res.message))
+                    attempted[item.pkg_dir] = {
+                        "version": item.new_ver,
+                        "status": "failed",
+                        "reason": res.message,
+                        "at": now,
+                    }
+                    # coupled groups are all-or-nothing
+                    if plan.kind == "coupled":
+                        succeeded.clear()
+                        break
+
+            if not succeeded:
+                continue
+
+            plan.items = succeeded
+            url = github_ops.push_and_open_pr(
+                args.repo,
+                upstream=upstream,
+                fork=fork,
+                plan=plan,
+                draft=bool(limits.get("open_as_draft", True)),
+            )
+            opened_urls.append((plan, url))
+
+        _save_json(args.state, attempted)
+
+    _write_summary(
+        repo_cfg["name"],
+        args.dry_run,
+        open_prs,
+        slots,
+        plans,
+        opened_urls,
+        skipped,
+        failures,
+    )
+
+
+if __name__ == "__main__":
+    main()
