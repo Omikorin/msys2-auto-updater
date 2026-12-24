@@ -95,6 +95,7 @@ globs = [
   "mingw-w64-python",
   "mingw-w64-qt6-*",
   "mingw-w64-rust*",
+  "mingw-w64-vtk",
   "mingw-w64-webkit*",
 ]
 
