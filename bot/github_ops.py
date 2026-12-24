@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+import json
+import logging
+import subprocess
+from pathlib import Path
+
+from bot.models import PRPlan
+
+log = logging.getLogger(__name__)
+
+
+def _run(cmd: list[str], cwd: Path | None = None, check: bool = True) -> str:
+    proc = subprocess.run(cmd, check=False, cwd=cwd, capture_output=True, text=True)
+    if check and proc.returncode != 0:
+        raise RuntimeError(f"Command failed ({' '.join(cmd)}): {proc.stderr.strip()}")
+    return proc.stdout.strip()
+
+
+def count_my_open_prs(upstream: str) -> int:
+    out = _run(
+        [
+            "gh",
+            "pr",
+            "list",
+            "--repo",
+            upstream,
+            "--author",
+            "@me",
+            "--state",
+            "open",
+            "--limit",
+            "100",
+            "--json",
+            "number",
+        ]
+    )
+    return len(json.loads(out or "[]"))
+
+
+def list_open_pr_packages(upstream: str) -> set[str]:
+    """Return top-level package directories already touched by any open PR."""
+    out = _run(
+        [
+            "gh",
+            "pr",
+            "list",
+            "--repo",
+            upstream,
+            "--state",
+            "open",
+            "--limit",
+            "150",
+            "--json",
+            "files",
+        ]
+    )
+    pkgs: set[str] = set()
+    for pr in json.loads(out or "[]"):
+        for f in pr.get("files", []):
+            path = f.get("path", "")
+            if "/" in path:
+                pkgs.add(path.split("/", 1)[0])
+    return pkgs
+
+
+def checkout_clean_branch(repo_path: Path, branch: str) -> None:
+    _run(["git", "reset", "--hard", "origin/master"], cwd=repo_path)
+    _run(["git", "clean", "-fdx"], cwd=repo_path)
+    _run(["git", "checkout", "-B", branch, "origin/master"], cwd=repo_path)
+
+
+def revert_pkg(repo_path: Path, pkg_dir: str) -> None:
+    _run(["git", "checkout", "--", pkg_dir], cwd=repo_path, check=False)
+    _run(["git", "clean", "-fdx", pkg_dir], cwd=repo_path, check=False)
+
+
+def commit_pkg(repo_path: Path, pkg_dir: str, new_ver: str) -> None:
+    short = pkg_dir.removeprefix("mingw-w64-")
+    _run(["git", "add", pkg_dir], cwd=repo_path)
+    _run(["git", "commit", "-m", f"{short}: update to {new_ver}"], cwd=repo_path)
+
+
+def push_and_open_pr(
+    repo_path: Path,
+    upstream: str,
+    fork: str,
+    plan: PRPlan,
+    draft: bool,
+) -> str:
+    fork_owner = fork.split("/", 1)[0]
+    _run(
+        ["git", "push", "--force-with-lease", "fork", f"HEAD:refs/heads/{plan.branch}"],
+        cwd=repo_path,
+    )
+
+    rows = [
+        f"| `{c.pkg_dir}` | `{c.old_ver}` | `{c.new_ver}` | {c.pkg.patch_count if c.pkg else '?'} | `{c.source}` |"
+        for c in plan.items
+    ]
+    body = "\n".join(
+        [
+            "Automated version update.",
+            "",
+            "| Package | Old | New | Patches | Source |",
+            "|---|---|---|---|---|",
+            *rows,
+            "",
+            "_One commit per package; failing packages in a batch can be dropped independently._",
+        ]
+    )
+
+    cmd = [
+        "gh",
+        "pr",
+        "create",
+        "--repo",
+        upstream,
+        "--head",
+        f"{fork_owner}:{plan.branch}",
+        "--base",
+        "master",
+        "--title",
+        plan.title,
+        "--body",
+        body,
+    ]
+    if draft:
+        cmd.append("--draft")
+    return _run(cmd, cwd=repo_path)
