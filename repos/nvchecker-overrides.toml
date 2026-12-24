@@ -1,0 +1,10 @@
+# Optional manual nvchecker entries (key = exact package directory name).
+# Any package listed here overrides auto-generated rules in nvchecker_gen.py.
+# Set disabled = true to stop nvchecker from polling a noisy package.
+#
+# Example:
+# ["mingw-w64-foo"]
+# source = "github"
+# github = "org/foo"
+# use_max_tag = true
+# prefix = "foo-"
