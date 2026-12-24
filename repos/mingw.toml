@@ -20,6 +20,11 @@ max_patches_standalone = 2
 max_patches_batch = 1
 allow_zero_minor_bump = false
 open_as_draft = true
+# packages allowed to cross a major version boundary (monthly majors / CalVer year rollovers)
+allow_major_globs = [
+  "mingw-w64-wasmtime",
+  "mingw-w64-zathura*",
+]
 
 [discovery]
 providers = ["msys2_api", "nvchecker"]
@@ -45,7 +50,13 @@ members = [
   "mingw-w64-polly",
 ]
 
-## --> Python groups
+[groups.boto]
+mode = "lockstep"
+propagate_version = true
+members = [
+  "mingw-w64-python-botocore",
+  "mingw-w64-python-boto3",
+]
 
 [groups.httpx2]
 mode = "lockstep"
@@ -67,10 +78,48 @@ members = ["mingw-w64-python-astroid", "mingw-w64-python-pylint"]
 mode = "soft"
 members = ["mingw-w64-python-pytest", "mingw-w64-python-pluggy"]
 
+[groups.protobuf]
+mode = "soft"
+members = [
+  "mingw-w64-protobuf",
+  "mingw-w64-python-protobuf",
+]
+
+[groups.sip]
+mode = "soft"
+members = [
+  "mingw-w64-sip",
+  "mingw-w64-pyqt5-sip",
+  "mingw-w64-pyqt6-sip",
+]
+
+[groups.qpdf]
+mode = "soft"
+members = [
+  "mingw-w64-qpdf",
+  "mingw-w64-python-pikepdf",
+]
+
+[groups.zathura]
+mode = "soft"
+members = [
+  "mingw-w64-zathura",
+  "mingw-w64-zathura-djvu",
+  "mingw-w64-zathura-pdf-mupdf",
+  "mingw-w64-zathura-pdf-poppler",
+  "mingw-w64-zathura-cb",
+  "mingw-w64-zathura-ps",
+]
+
 # kicad = ["mingw-w64-kicad", "mingw-w64-kicad-doc", "mingw-w64-kicad-library"] # or separate?
 # kde apps
 # kde framework
 # qt framework
+
+[[rebuilds]]
+package = "mingw-w64-wasmtime"
+when = "major"  # "any" | "patch" | "minor" | "major"
+rebuild = ["mingw-w64-tree-sitter"]
 
 [[constraints]]
 package = "mingw-w64-python-astroid"
