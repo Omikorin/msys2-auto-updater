@@ -140,7 +140,10 @@ def main() -> None:
         list(candidates_by_dir.values()), rules, attempted, open_pr_pkgs
     )
     effective_slots = max_open if args.dry_run else slots
-    plans = planner.build_plans(kept, rules, effective_slots)
+    plans, plan_skipped = planner.build_plans(
+        kept, rules, effective_slots, pkgs=pkgs, open_pr_pkgs=open_pr_pkgs
+    )
+    skipped.extend(plan_skipped)
 
     opened_urls: list[tuple[PRPlan, str]] = []
     failures: list[tuple[str, str]] = []
@@ -152,6 +155,8 @@ def main() -> None:
         for plan in plans:
             github_ops.checkout_clean_branch(args.repo, plan.branch)
             succeeded: list[Candidate] = []
+            aborted = False
+
             for item in plan.items:
                 handler_name = handler_map.get(item.pkg_dir, "standard")
                 handler = get_handler(handler_name)
@@ -159,13 +164,7 @@ def main() -> None:
                     args.repo / item.pkg_dir, item.old_ver, item.new_ver, extra_env
                 )
                 if res.ok:
-                    github_ops.commit_pkg(args.repo, item.pkg_dir, item.new_ver)
                     succeeded.append(item)
-                    attempted[item.pkg_dir] = {
-                        "version": item.new_ver,
-                        "status": "opened",
-                        "at": now,
-                    }
                 else:
                     github_ops.revert_pkg(args.repo, item.pkg_dir)
                     failures.append((item.pkg_dir, res.message))
@@ -175,13 +174,43 @@ def main() -> None:
                         "reason": res.message,
                         "at": now,
                     }
-                    # coupled groups are all-or-nothing
-                    if plan.kind == "coupled":
-                        succeeded.clear()
+                    if plan.atomic:
+                        aborted = True
                         break
+
+            if aborted or not succeeded:
+                continue
+
+            # drop any surviving package whose directional partner failed (do NOT mark it failed)
+            if plan.required_pairs:
+                while True:
+                    ok_dirs = {c.pkg_dir for c in succeeded}
+                    invalid = [
+                        c
+                        for c in succeeded
+                        if not plan.required_pairs.get(c.pkg_dir, set()).issubset(
+                            ok_dirs
+                        )
+                    ]
+                    if not invalid:
+                        break
+                    for c in invalid:
+                        github_ops.revert_pkg(args.repo, c.pkg_dir)
+                        succeeded.remove(c)
+                        failures.append(
+                            (c.pkg_dir, "reverted because required partner failed")
+                        )
 
             if not succeeded:
                 continue
+
+            for item in succeeded:
+                github_ops.commit_pkg(args.repo, item.pkg_dir, item.new_ver)
+                attempted[item.pkg_dir] = {
+                    "version": item.new_ver,
+                    "status": "opened",
+                    "at": now,
+                }
 
             plan.items = succeeded
             url = github_ops.push_and_open_pr(

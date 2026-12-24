@@ -1,11 +1,24 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
 
 from packaging.version import Version
 
-from bot.models import Candidate, PRPlan
+from bot import filters
+from bot.models import Candidate, PkgInfo, PRPlan, SkippedItem
+
+_BUMP_RANK = {"any": 1, "patch": 1, "minor": 2, "major": 3}
+
+
+def _bump_rank(old_ver: str, new_ver: str) -> int:
+    v_old, v_new = Version(old_ver), Version(new_ver)
+    if v_new.major != v_old.major:
+        return 3
+    if v_new.minor != v_old.minor:
+        return 2
+    return 1
 
 
 def _risk_sort_key(c: Candidate) -> tuple[int, int, str]:
@@ -15,42 +28,240 @@ def _risk_sort_key(c: Candidate) -> tuple[int, int, str]:
     return (patches, is_minor, c.pkg_dir)
 
 
+def _apply_constraints(
+    candidates: list[Candidate],
+    rules: dict[str, Any],
+) -> tuple[list[Candidate], list[SkippedItem], dict[str, set[str]]]:
+    """Filter out candidates whose directional constraints are unmet.
+
+    Returns (remaining_candidates, newly_skipped, active_required_pairs).
+    """
+    constraints = rules.get("constraints", [])
+    by_dir = {c.pkg_dir: c for c in candidates}
+    skipped: list[SkippedItem] = []
+
+    # fixpoint loop so transitive requirements (A -> B -> C) drop cleanly
+    while True:
+        active_reqs: dict[str, set[str]] = defaultdict(set)
+        to_drop: dict[str, str] = {}
+
+        for rule in constraints:
+            pkg_dir = rule["package"]
+            cand = by_dir.get(pkg_dir)
+            if cand is None:
+                continue
+            threshold = _BUMP_RANK.get(rule.get("when", "any"), 1)
+            if _bump_rank(cand.old_ver, cand.new_ver) < threshold:
+                continue
+
+            reqs = list(rule.get("requires", []))
+            missing = [r for r in reqs if r not in by_dir]
+            if missing:
+                why = rule.get("reason", "")
+                detail = f"constraint_missing:{','.join(missing)}"
+                to_drop[pkg_dir] = f"{detail} ({why})" if why else detail
+            else:
+                active_reqs[pkg_dir].update(reqs)
+
+        if not to_drop:
+            return list(by_dir.values()), skipped, dict(active_reqs)
+
+        for pkg_dir, reason in to_drop.items():
+            c = by_dir.pop(pkg_dir)
+            skipped.append(
+                SkippedItem(c.pkg_dir, c.old_ver, c.new_ver, c.source, reason)
+            )
+
+
+def _collect_connected_component(
+    seed: str,
+    pool: set[str],
+    edges: dict[str, set[str]],
+) -> list[str]:
+    visited: set[str] = set()
+    stack = [seed]
+    while stack:
+        node = stack.pop()
+        if node in visited or node not in pool:
+            continue
+        visited.add(node)
+        stack.extend(edges.get(node, ()))
+    return sorted(visited)
+
+
 def build_plans(
     candidates: list[Candidate],
     rules: dict[str, Any],
     slots: int,
-) -> list[PRPlan]:
+    pkgs: dict[str, PkgInfo],
+    open_pr_pkgs: set[str],
+) -> tuple[list[PRPlan], list[SkippedItem]]:
     if slots <= 0 or not candidates:
-        return []
+        return [], []
 
     limits = rules.get("limits", {})
+    holds = rules.get("hold", {})
     repo_name = rules["repo"]["name"]
     batch_size = int(limits.get("batch_size", 6))
     batch_prefixes = list(limits.get("batch_prefixes", []))
-    coupled_groups: dict[str, list[str]] = rules.get("coupled_groups", {})
+    groups: dict[str, dict[str, Any]] = rules.get("groups", {})
 
+    # enforce directional constraints first
+    candidates, constraint_skipped, active_reqs = _apply_constraints(candidates, rules)
     by_dir = {c.pkg_dir: c for c in candidates}
     used: set[str] = set()
     plans: list[PRPlan] = []
     stamp = datetime.now(UTC).strftime("%Y%m%d")
 
-    # coupled groups always get their own PR (never split into batches)
-    for group_name, members in coupled_groups.items():
+    # lockstep groups (atomic, same target version, never split)
+    for group_name, gcfg in groups.items():
+        if gcfg.get("mode") != "lockstep":
+            continue
+        members: list[str] = list(gcfg.get("members", []))
+        present = [by_dir[m] for m in members if m in by_dir]
+        if not present:
+            continue
+
+        # every member is reserved by this lockstep group even if we end up skipping it
+        used.update(m for m in members if m in by_dir)
+
+        target_vers = {c.new_ver for c in present}
+        if len(target_vers) != 1:
+            for c in present:
+                constraint_skipped.append(
+                    SkippedItem(
+                        c.pkg_dir,
+                        c.old_ver,
+                        c.new_ver,
+                        c.source,
+                        f"lockstep_version_mismatch:{group_name}",
+                    )
+                )
+            continue
+
+        target_ver = next(iter(target_vers))
+        propagate = bool(gcfg.get("propagate_version", False))
+        blocked_reason: str | None = None
+        lockstep_items: list[Candidate] = []
+
+        for m in members:
+            if m in open_pr_pkgs:
+                blocked_reason = f"lockstep_open_pr:{m}"
+                break
+            if m in holds or filters.is_ignored(m, rules):
+                blocked_reason = f"lockstep_blocked:{m}"
+                break
+            if m in by_dir:
+                lockstep_items.append(by_dir[m])
+                continue
+            pkg = pkgs.get(m)
+            if pkg is None:
+                blocked_reason = f"lockstep_missing_dir:{m}"
+                break
+            if pkg.pkgver == target_ver:
+                continue  # already up to date on master
+            if propagate:
+                lockstep_items.append(
+                    Candidate(
+                        pkg_dir=m,
+                        old_ver=pkg.pkgver,
+                        new_ver=target_ver,
+                        source=f"lockstep:{group_name}",
+                        pkg=pkg,
+                    )
+                )
+            else:
+                blocked_reason = f"lockstep_incomplete:{m}"
+                break
+
+        if blocked_reason:
+            for c in present:
+                constraint_skipped.append(
+                    SkippedItem(
+                        c.pkg_dir, c.old_ver, c.new_ver, c.source, blocked_reason
+                    )
+                )
+            continue
+
+        if len(plans) < slots and lockstep_items:
+            plans.append(
+                PRPlan(
+                    kind="lockstep",
+                    branch=f"auto/{repo_name}-{group_name}-{target_ver}",
+                    title=f"{group_name}: update {len(lockstep_items)} packages to {target_ver}",
+                    items=lockstep_items,
+                    atomic=True,
+                )
+            )
+
+    # build undirected adjacency for active directional requirements so required pairs
+    # always land in the same PR (even if no explicit [groups.*] entry exists).
+    req_graph: dict[str, set[str]] = defaultdict(set)
+    for src, targets in active_reqs.items():
+        for dst in targets:
+            req_graph[src].add(dst)
+            req_graph[dst].add(src)
+
+    def _plan_reqs(item_dirs: set[str]) -> dict[str, set[str]]:
+        return {k: set(v) for k, v in active_reqs.items() if k in item_dirs}
+
+    # soft groups (bundle when 2+ members are outdated; singletons fall through)
+    for group_name, gcfg in groups.items():
         if len(plans) >= slots:
             break
-        group_items = [by_dir[m] for m in members if m in by_dir]
-        if not group_items:
+        if gcfg.get("mode", "soft") != "soft":
             continue
-        used.update(c.pkg_dir for c in group_items)
+        members = [m for m in gcfg.get("members", []) if m in by_dir and m not in used]
+        if len(members) < 2:
+            continue
+
+        # pull in any transitively required partner outside the group
+        pool = set(by_dir.keys()) - used
+        expanded: set[str] = set()
+        for m in members:
+            expanded.update(_collect_connected_component(m, pool, req_graph))
+
+        group_items = [by_dir[m] for m in sorted(expanded)]
+        used.update(expanded)
         summary = ", ".join(
             f"{c.pkg_dir.removeprefix('mingw-w64-')} {c.new_ver}" for c in group_items
         )
         plans.append(
             PRPlan(
-                kind="coupled",
+                kind="group",
                 branch=f"auto/{repo_name}-group-{group_name}-{stamp}",
                 title=f"{group_name}: update {summary}",
                 items=group_items,
+                atomic=False,
+                required_pairs=_plan_reqs(expanded),
+            )
+        )
+
+    # any remaining active constraint clusters not already covered by a soft group
+    for src in sorted(active_reqs):
+        if len(plans) >= slots:
+            break
+        if src in used or src not in by_dir:
+            continue
+        pool = set(by_dir.keys()) - used
+        cluster = _collect_connected_component(src, pool, req_graph)
+        if len(cluster) < 2:
+            continue
+        cluster_set = set(cluster)
+        used.update(cluster_set)
+        items = [by_dir[m] for m in cluster]
+        summary = ", ".join(
+            f"{c.pkg_dir.removeprefix('mingw-w64-')} {c.new_ver}" for c in items
+        )
+        short = src.removeprefix("mingw-w64-")
+        plans.append(
+            PRPlan(
+                kind="group",
+                branch=f"auto/{repo_name}-coupled-{short}-{stamp}",
+                title=f"update {summary}",
+                items=items,
+                atomic=False,
+                required_pairs=_plan_reqs(cluster_set),
             )
         )
 
@@ -107,4 +318,4 @@ def build_plans(
             )
         )
 
-    return plans
+    return plans, constraint_skipped

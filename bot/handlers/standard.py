@@ -13,6 +13,24 @@ _PKGVER_LINE = re.compile(r"^(pkgver=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILI
 _PKGREL_LINE = re.compile(r"^(pkgrel=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE)
 
 
+def bump_pkgbuild_version(pb: Path, new_ver: str) -> tuple[bool, str]:
+    text = pb.read_text(encoding="utf-8")
+    new_text, n_ver = _PKGVER_LINE.subn(
+        rf"\g<1>\g<2>{new_ver}\g<4>\g<5>", text, count=1
+    )
+    if n_ver != 1:
+        return False, "could not locate single pkgver= assignment"
+    new_text, _ = _PKGREL_LINE.subn(r"\g<1>\g<2>1\g<4>\g<5>", new_text, count=1)
+    pb.write_text(new_text, encoding="utf-8")
+
+    syn = subprocess.run(
+        ["bash", "-n", str(pb)], check=False, capture_output=True, text=True
+    )
+    if syn.returncode != 0:
+        return False, f"bash -n failed: {syn.stderr.strip()}"
+    return True, ""
+
+
 class StandardHandler:
     name = "standard"
 
@@ -23,23 +41,9 @@ class StandardHandler:
         new_ver: str,
         extra_env: dict[str, str],
     ) -> UpdateResult:
-        pb = pkg_dir / "PKGBUILD"
-        text = pb.read_text(encoding="utf-8")
-
-        new_text, n_ver = _PKGVER_LINE.subn(
-            rf"\g<1>\g<2>{new_ver}\g<4>\g<5>", text, count=1
-        )
-        if n_ver != 1:
-            return UpdateResult(False, "could not locate single pkgver= assignment")
-        new_text, _ = _PKGREL_LINE.subn(r"\g<1>\g<2>1\g<4>\g<5>", new_text, count=1)
-        pb.write_text(new_text, encoding="utf-8")
-
-        # validate shell syntax before downloading anything
-        syn = subprocess.run(
-            ["bash", "-n", str(pb)], check=False, capture_output=True, text=True
-        )
-        if syn.returncode != 0:
-            return UpdateResult(False, f"bash -n failed: {syn.stderr.strip()}")
+        ok, err_msg = bump_pkgbuild_version(pkg_dir / "PKGBUILD", new_ver)
+        if not ok:
+            return UpdateResult(False, err_msg)
 
         # run updpkgsums as non-root 'builder' user inside Arch container
         env_args = [f"{k}={v}" for k, v in extra_env.items()]

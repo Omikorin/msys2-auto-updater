@@ -50,10 +50,15 @@ class SkippedItem:
 
 @dataclass
 class PRPlan:
-    kind: str  # "coupled" | "batch" | "standalone"
+    kind: str  # "lockstep" | "group" | "batch" | "standalone"
     branch: str
     title: str
     items: list[Candidate]
+    atomic: bool = False
+    # maps pkg_dir -> set of partner pkg_dirs that must also succeed in this PR
+    required_pairs: dict[str, set[str]] = field(default_factory=dict)
+    handler: str | None = None
+    primary: str | None = None
 
 
 @dataclass

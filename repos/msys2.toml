@@ -20,7 +20,7 @@ open_as_draft = true
 providers = ["msys2_api", "nvchecker"]
 nvchecker_scope = "all"
 
-[coupled_groups]
+# [groups]
 # Example:
 # autotools = ["autoconf", "automake-wrapper"]
 

@@ -26,15 +26,46 @@ providers = ["msys2_api", "nvchecker"]
 # "all"     = run nvchecker on every non-ignored package
 nvchecker_scope = "missing"
 
-[coupled_groups]
-fastapi = ["mingw-w64-python-fastapi", "mingw-w64-python-sqlmodel"]
-pylint = ["mingw-w64-python-astroid", "mingw-w64-python-pylint"]
-pytest = ["mingw-w64-python-pytest", "mingw-w64-python-pluggy"]
+[groups.llvm]
+mode = "lockstep"
+# if at least one member is discovered at a new version, synthesize the same
+# target version for any remaining members still on an older version.
+handler = "shared_tarball"
+primary = "mingw-w64-llvm"
+propagate_version = true
+members = [
+  "mingw-w64-llvm",
+  "mingw-w64-flang",
+  "mingw-w64-libc++",
+  "mingw-w64-libclc",
+  "mingw-w64-lldb",
+  "mingw-w64-llvm-openmp",
+  "mingw-w64-mlir",
+  "mingw-w64-polly",
+]
+
+[groups.pylint]
+mode = "soft"
+members = ["mingw-w64-python-astroid", "mingw-w64-python-pylint"]
+
+[groups.fastapi]
+mode = "soft"
+members = ["mingw-w64-python-fastapi", "mingw-w64-python-sqlmodel"]
+
+[groups.pytest]
+mode = "soft"
+members = ["mingw-w64-python-pytest", "mingw-w64-python-pluggy"]
+
 # kicad = ["mingw-w64-kicad", "mingw-w64-kicad-doc", "mingw-w64-kicad-library"] # or separate?
-# llvm
 # kde apps
 # kde framework
 # qt framework
+
+[[constraints]]
+package = "mingw-w64-python-astroid"
+when = "minor"  # "any" | "patch" | "minor" | "major" (triggers at >= this bump level)
+requires = ["mingw-w64-python-pylint"]
+reason = "pylint pins astroid minor version"
 
 [handlers]
 # Register future custom handlers here, e.g.:
