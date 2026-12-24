@@ -1,0 +1,61 @@
+[repo]
+name = "mingw"
+upstream = "msys2/MINGW-packages"
+fork = "Omikorin/MINGW-packages"
+msys2_api_kind = "mingw"
+dir_prefix = "mingw-w64-"
+
+[repo.env]
+MINGW_PACKAGE_PREFIX = "mingw-w64-ucrt-x86_64"
+MINGW_PREFIX = "/ucrt64"
+MSYSTEM = "UCRT64"
+MINGW_CHOST = "x86_64-w64-mingw32"
+
+[limits]
+max_open_prs = 5
+batch_size = 6
+batch_prefixes = ["mingw-w64-python-"]
+max_patches_standalone = 2
+max_patches_batch = 1
+allow_zero_minor_bump = false
+open_as_draft = true
+
+[discovery]
+providers = ["msys2_api", "nvchecker"]
+# "missing" = run nvchecker only on packages not already returned by msys2_api
+# "all"     = run nvchecker on every non-ignored package
+nvchecker_scope = "missing"
+
+[coupled_groups]
+fastapi = ["mingw-w64-python-fastapi", "mingw-w64-python-sqlmodel"]
+pylint = ["mingw-w64-python-astroid", "mingw-w64-python-pylint"]
+pytest = ["mingw-w64-python-pytest", "mingw-w64-python-pluggy"]
+# kicad = ["mingw-w64-kicad", "mingw-w64-kicad-doc", "mingw-w64-kicad-library"] # or separate?
+# llvm
+# kde apps
+# kde framework
+# qt framework
+
+[handlers]
+# Register future custom handlers here, e.g.:
+# mingw-w64-ty = "ty"
+# llvm - one download for all checksums
+
+[ignore]
+globs = [
+  "mingw-w64-clang*",
+  "mingw-w64-gcc*",
+  "mingw-w64-gdal",
+  "mingw-w64-krita",
+  "mingw-w64-llvm*",
+  "mingw-w64-nodejs*",
+  "mingw-w64-onnx*",
+  "mingw-w64-python",
+  "mingw-w64-qt6-*",
+  "mingw-w64-rust*",
+  "mingw-w64-webkit*",
+]
+
+[hold]
+# Temporarily blocked packages with a human-readable reason
+# mingw-w64-python-pydantic = "waiting for sqlmodel compatibility"

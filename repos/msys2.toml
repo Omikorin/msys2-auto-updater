@@ -1,0 +1,48 @@
+[repo]
+name = "msys2"
+upstream = "msys2/MSYS2-packages"
+fork = "Omikorin/MSYS2-packages"
+msys2_api_kind = "msys"
+dir_prefix = ""
+
+[repo.env]
+
+[limits]
+max_open_prs = 2
+batch_size = 6
+batch_prefixes = ["python-", "perl-"]
+max_patches_standalone = 1
+max_patches_batch = 0
+allow_zero_minor_bump = false
+open_as_draft = true
+
+[discovery]
+providers = ["msys2_api", "nvchecker"]
+nvchecker_scope = "all"
+
+[coupled_groups]
+# Example:
+# autotools = ["autoconf", "automake-wrapper"]
+
+[handlers]
+
+[ignore]
+globs = [
+  "bash",
+  "binutils*",
+  "coreutils",
+  "cygwin*",
+  "filesystem",
+  "gcc*",
+  "git",
+  "gnupg",
+  "mingw-w64-cross-*",
+  "msys2-runtime*",
+  "openssh",
+  "openssl*",
+  "pacman*",
+  "perl",
+  "python",
+]
+
+[hold]
