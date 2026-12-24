@@ -191,6 +191,8 @@ def build_plans(
                     title=f"{group_name}: update {len(lockstep_items)} packages to {target_ver}",
                     items=lockstep_items,
                     atomic=True,
+                    handler=gcfg.get("handler"),
+                    primary=gcfg.get("primary"),
                 )
             )
 

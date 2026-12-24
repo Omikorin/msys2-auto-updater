@@ -12,8 +12,9 @@ from typing import Any
 
 from bot import filters, github_ops, pkgbuild, planner
 from bot.discovery import msys2_api, nvchecker_gen
-from bot.handlers import standard as _standard_handler  # noqa: F401 (registers default)
-from bot.handlers.base import get_handler
+from bot.handlers import shared_tarball as _shared_tarball_handler  # noqa: F401
+from bot.handlers import standard as _standard_handler  # noqa: F401
+from bot.handlers.base import get_group_handler, get_handler
 from bot.models import Candidate, PRPlan, SkippedItem
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -157,26 +158,49 @@ def main() -> None:
             succeeded: list[Candidate] = []
             aborted = False
 
-            for item in plan.items:
-                handler_name = handler_map.get(item.pkg_dir, "standard")
-                handler = get_handler(handler_name)
-                res = handler.apply(
-                    args.repo / item.pkg_dir, item.old_ver, item.new_ver, extra_env
+            if plan.handler:
+                group_results = get_group_handler(plan.handler).apply_plan(
+                    args.repo, plan, extra_env
                 )
-                if res.ok:
-                    succeeded.append(item)
-                else:
-                    github_ops.revert_pkg(args.repo, item.pkg_dir)
-                    failures.append((item.pkg_dir, res.message))
-                    attempted[item.pkg_dir] = {
-                        "version": item.new_ver,
-                        "status": "failed",
-                        "reason": res.message,
-                        "at": now,
-                    }
-                    if plan.atomic:
+                for item in plan.items:
+                    res = group_results.get(item.pkg_dir)
+                    if res is None:
                         aborted = True
                         break
+                    if res.ok:
+                        succeeded.append(item)
+                    else:
+                        github_ops.revert_pkg(args.repo, item.pkg_dir)
+                        failures.append((item.pkg_dir, res.message))
+                        attempted[item.pkg_dir] = {
+                            "version": item.new_ver,
+                            "status": "failed",
+                            "reason": res.message,
+                            "at": now,
+                        }
+                        if plan.atomic:
+                            aborted = True
+                            break
+            else:
+                for item in plan.items:
+                    handler_name = handler_map.get(item.pkg_dir, "standard")
+                    res = get_handler(handler_name).apply(
+                        args.repo / item.pkg_dir, item.old_ver, item.new_ver, extra_env
+                    )
+                    if res.ok:
+                        succeeded.append(item)
+                    else:
+                        github_ops.revert_pkg(args.repo, item.pkg_dir)
+                        failures.append((item.pkg_dir, res.message))
+                        attempted[item.pkg_dir] = {
+                            "version": item.new_ver,
+                            "status": "failed",
+                            "reason": res.message,
+                            "at": now,
+                        }
+                        if plan.atomic:
+                            aborted = True
+                            break
 
             if aborted or not succeeded:
                 continue
