@@ -110,6 +110,10 @@ jobs:
       - name: Persist attempted state
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true') }}
         run: |
-          git pull --rebase
           git add "state/${REPO_NAME}-attempted.json"
-          git diff --cached --quiet || (git commit -m "chore(${REPO_NAME}): update attempted state" && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(${REPO_NAME}): update attempted state"
+            REPO_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git pull --rebase "$REPO_URL" "$GITHUB_REF_NAME"
+            git push "$REPO_URL" "HEAD:${GITHUB_REF_NAME}"
+          fi
