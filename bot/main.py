@@ -44,8 +44,9 @@ def _write_summary(
     skipped: list[SkippedItem],
     failures: list[tuple[str, str]],
 ) -> None:
+    suffix = " (DRY RUN)" if dry_run else ""
     lines = [
-        f"## `{repo_name}` update run {'(DRY RUN)' if dry_run else ''}",
+        f"## `{repo_name}` update run{suffix}",
         f"- Open PRs by me: **{open_prs}** | Available slots: **{slots}** | Planned PRs: **{len(plans)}**",
         "",
     ]
@@ -59,7 +60,7 @@ def _write_summary(
         lines += ["### Planned PRs", ""]
         for plan in plans:
             pkgs = ", ".join(
-                f"`{c.pkg_dir}` ({c.old_ver} -> {c.new_ver}, {c.source})"
+                f"`{c.pkg_dir}` ({'rebuild (pkgrel+1)' if c.is_rebuild else f'{c.old_ver} -> {c.new_ver}'}, {c.source})"
                 for c in plan.items
             )
             lines.append(f"- **{plan.kind}** `{plan.title}`: {pkgs}")
@@ -81,7 +82,7 @@ def _write_summary(
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
     text = "\n".join(lines) + "\n"
     if summary_file:
-        with open(summary_file, "a", encoding="utf-8") as fh:
+        with Path(summary_file).open("a", encoding="utf-8") as fh:
             fh.write(text)
     else:
         print(text)
