@@ -1,0 +1,40 @@
+minimum_prek_version = "0.6.0"
+
+exclude = { glob = ["LICENSE", "mise.lock"] }
+
+[update]
+cooldown_days = 7
+freeze = true
+include_tags = "v*"
+exclude_tags = ["*-{alpha,beta,rc}*"]
+repos = { "https://github.com/python-jsonschema/check-jsonschema" = { include_tags = "*" } }
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "check-merge-conflict", priority = 10 },
+  { id = "trailing-whitespace", priority = 0 },
+  { id = "end-of-file-fixer", priority = 1 },
+  { id = "mixed-line-ending", priority = 2 },
+  { id = "check-json", priority = 10 },
+  # { id = "check-json5", priority = 10 },
+  { id = "check-toml", priority = 10 },
+  { id = "check-yaml", priority = 10 },
+]
+
+[[repos]]
+repo = "https://github.com/python-jsonschema/check-jsonschema"
+rev = "5cd68003238a7d47422b94d96a5fa492667cc92c"  # frozen: 0.40.0
+hooks = [
+  # { id = "check-github-actions", priority = 10 },
+  { id = "check-github-workflows", priority = 10 },
+  # { id = "check-renovate", additional_dependencies = ["json5"], priority = 10 },
+]
+
+# zizmor detects security vulnerabilities in GitHub Actions workflows
+[[repos]]
+repo = "https://github.com/zizmorcore/zizmor-pre-commit"
+rev = "c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8"  # frozen: v1.33.1
+hooks = [
+  { id = "zizmor", args = ["--no-progress", "--fix=unsafe-only"], priority = 3 },
+]
