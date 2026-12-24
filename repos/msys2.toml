@@ -8,6 +8,7 @@ dir_prefix = ""
 [repo.env]
 
 [limits]
+count_drafts = true
 max_open_prs = 2
 batch_size = 6
 batch_prefixes = ["python-", "perl-"]

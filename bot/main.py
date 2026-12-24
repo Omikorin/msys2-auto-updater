@@ -95,6 +95,12 @@ def main() -> None:
     )
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--max-prs", type=int, default=None)
+    ap.add_argument(
+        "--new-prs",
+        type=int,
+        default=None,
+        help="Open up to N new PRs regardless of current open PR count or max_open_prs",
+    )
     args = ap.parse_args()
 
     rules = tomllib.loads(args.rules.read_text(encoding="utf-8"))
@@ -106,9 +112,23 @@ def main() -> None:
     fork = repo_cfg["fork"]
     max_open = args.max_prs if args.max_prs is not None else int(limits["max_open_prs"])
 
-    open_prs = github_ops.count_my_open_prs(upstream)
-    slots = max(0, max_open - open_prs)
-    log.info("Open PRs on %s: %d / %d (slots=%d)", upstream, open_prs, max_open, slots)
+    count_drafts = bool(limits.get("count_drafts", True))
+    open_prs = github_ops.count_my_open_prs(upstream, include_drafts=count_drafts)
+    if args.new_prs is not None:
+        slots = max(0, args.new_prs)
+        log.info(
+            "Forcing up to %d new PRs on %s (currently %d open; cap %d bypassed)",
+            slots,
+            upstream,
+            open_prs,
+            max_open,
+        )
+    else:
+        slots = max(0, max_open - open_prs)
+        log.info(
+            "Open PRs on %s: %d / %d (slots=%d)", upstream, open_prs, max_open, slots
+        )
+
     if slots == 0 and not args.dry_run:
         _write_summary(repo_cfg["name"], False, open_prs, 0, [], [], [], [])
         return
@@ -147,7 +167,7 @@ def main() -> None:
     )
     skipped.extend(py_skipped)
 
-    effective_slots = max_open if args.dry_run else slots
+    effective_slots = slots if args.new_prs is not None else (max_open if args.dry_run else slots)
     plans, plan_skipped = planner.build_plans(
         kept,
         rules,

@@ -17,7 +17,7 @@ def _run(cmd: list[str], cwd: Path | None = None, check: bool = True) -> str:
     return proc.stdout.strip()
 
 
-def count_my_open_prs(upstream: str) -> int:
+def count_my_open_prs(upstream: str, *, include_drafts: bool = True) -> int:
     out = _run(
         [
             "gh",
@@ -32,10 +32,13 @@ def count_my_open_prs(upstream: str) -> int:
             "--limit",
             "100",
             "--json",
-            "number",
+            "number,isDraft",
         ]
     )
-    return len(json.loads(out or "[]"))
+    prs = json.loads(out or "[]")
+    if include_drafts:
+        return len(prs)
+    return sum(1 for pr in prs if not pr.get("isDraft", False))
 
 
 def list_open_pr_packages(upstream: str) -> set[str]:

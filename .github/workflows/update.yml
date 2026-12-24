@@ -1,0 +1,115 @@
+name: Auto-update MSYS2 & MINGW packages
+
+on:
+  # schedule:
+  #   - cron: '0 */8 * * *'
+  workflow_dispatch:
+    inputs:
+      target_repo:
+        description: 'Which repo to run'
+        type: choice
+        options:
+          - both
+          - mingw
+          - msys2
+        default: both
+      dry_run:
+        description: 'Plan and log without pushing or opening PRs'
+        type: boolean
+        default: true
+      max_prs:
+        description: 'Override max_open_prs cap (leave blank for rules.toml)'
+        type: string
+        default: ''
+      new_prs:
+        description: 'Open up to N new PRs ignoring current open PR count and cap'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-updater
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # avoids git push races on state/*.json
+      matrix:
+        repo: >-
+          ${{ fromJSON(
+            github.event_name == 'workflow_dispatch' &&
+            inputs.target_repo != '' &&
+            inputs.target_repo != 'both' &&
+            format('["{0}"]', inputs.target_repo) ||
+            '["mingw", "msys2"]'
+          ) }}
+    env:
+      GH_TOKEN: ${{ secrets.MSYS2_PR_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO_NAME: ${{ matrix.repo }}
+    steps:
+      - name: Install Arch tooling & non-root builder user
+        run: |
+          pacman -Syu --noconfirm --needed \
+            pacman-contrib python python-packaging python-requests \
+            nvchecker github-cli git curl
+          id -u builder >/dev/null 2>&1 || useradd -m builder
+          mkdir -p /work && chown builder:builder /work
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Clone target upstream repo
+        env:
+          GIT_AUTHOR_NAME: ${{ vars.GIT_AUTHOR_NAME || 'MSYS2 Auto Updater' }}
+          GIT_AUTHOR_EMAIL: ${{ vars.GIT_AUTHOR_EMAIL || 'actions@users.noreply.github.com' }}
+        run: |
+          git config --global --add safe.directory '*'
+          git config --global user.name "$GIT_AUTHOR_NAME"
+          git config --global user.email "$GIT_AUTHOR_EMAIL"
+
+          UPSTREAM=$(python -c "import os, tomllib; print(tomllib.load(open(f'repos/{os.environ[\"REPO_NAME\"]}.toml','rb'))['repo']['upstream'])")
+          FORK=$(python -c "import os, tomllib; print(tomllib.load(open(f'repos/{os.environ[\"REPO_NAME\"]}.toml','rb'))['repo']['fork'])")
+
+          rm -rf /work/target
+          runuser -u builder -- git clone --depth=1 "https://github.com/${UPSTREAM}.git" /work/target
+          runuser -u builder -- git -C /work/target remote add fork \
+            "https://x-access-token:${GH_TOKEN}@github.com/${FORK}.git"
+
+      - name: Run updater
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          MAX_PRS: ${{ inputs.max_prs }}
+          NEW_PRS: ${{ inputs.new_prs }}
+        run: |
+          ARGS=(
+            --repo /work/target
+            --rules "repos/${REPO_NAME}.toml"
+            --state "state/${REPO_NAME}-attempted.json"
+          )
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$DRY_RUN" == "true" ]]; then
+            ARGS+=(--dry-run)
+          fi
+          if [[ -n "$MAX_PRS" ]]; then
+            ARGS+=(--max-prs "$MAX_PRS")
+          fi
+          if [[ -n "$NEW_PRS" ]]; then
+            ARGS+=(--new-prs "$NEW_PRS")
+          fi
+          python -m bot.main "${ARGS[@]}"
+
+      - name: Persist attempted state
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true') }}
+        run: |
+          git pull --rebase
+          git add "state/${REPO_NAME}-attempted.json"
+          git diff --cached --quiet || (git commit -m "chore(${REPO_NAME}): update attempted state" && git push)

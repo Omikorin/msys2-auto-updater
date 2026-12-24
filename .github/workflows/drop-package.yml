@@ -1,0 +1,93 @@
+name: Drop failing package from batch PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: 'Target repository'
+        type: choice
+        options: [mingw, msys2]
+        required: true
+      branch:
+        description: 'PR branch name on your fork (e.g. auto/mingw-python-batch-20261222-1)'
+        type: string
+        required: true
+      package_dir:
+        description: 'Package directory to drop (e.g. mingw-w64-python-foo)'
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  drop:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Drop commit and force-push branch
+        env:
+          GH_TOKEN: ${{ secrets.MSYS2_PR_TOKEN }}
+          GIT_AUTHOR_NAME: ${{ vars.GIT_AUTHOR_NAME || 'MSYS2 Auto Updater' }}
+          GIT_AUTHOR_EMAIL: ${{ vars.GIT_AUTHOR_EMAIL || 'actions@users.noreply.github.com' }}
+          INPUTS_REPO: ${{ inputs.repo }}
+          INPUTS_BRANCH: ${{ inputs.branch }}
+          INPUTS_PACKAGE_DIR: ${{ inputs.package_dir }}
+        run: |
+          git config --global user.name "$GIT_AUTHOR_NAME"
+          git config --global user.email "$GIT_AUTHOR_EMAIL"
+
+          UPSTREAM=$(python3 -c "import os, tomllib; print(tomllib.load(open(f'repos/{os.environ[\"INPUTS_REPO\"]}.toml','rb'))['repo']['upstream'])")
+          FORK=$(python3 -c "import os, tomllib; print(tomllib.load(open(f'repos/{os.environ[\"INPUTS_REPO\"]}.toml','rb'))['repo']['fork'])")
+
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/${FORK}.git" /tmp/fork
+          cd /tmp/fork
+          git remote add upstream "https://github.com/${UPSTREAM}.git"
+          git fetch upstream master
+          git checkout "$INPUTS_BRANCH"
+
+          COMMIT=$(git log upstream/master..HEAD --format="%H" -- "${INPUTS_PACKAGE_DIR}/PKGBUILD" | head -n1)
+          if [[ -z "$COMMIT" ]]; then
+            echo "No commit found touching ${INPUTS_PACKAGE_DIR}/PKGBUILD on ${INPUTS_BRANCH}"
+            exit 1
+          fi
+
+          FAILED_VER=$(git show "${COMMIT}:${INPUTS_PACKAGE_DIR}/PKGBUILD" | sed -n 's/^pkgver=//p' | head -n1 | tr -d "'\"\r\n")
+          git rebase --onto "${COMMIT}^" "$COMMIT" "$INPUTS_BRANCH"
+          git push --force-with-lease origin "$INPUTS_BRANCH"
+
+          echo "FAILED_VER=${FAILED_VER}" >> "$GITHUB_ENV"
+
+      - name: Record dropped version in attempted state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUTS_REPO: ${{ inputs.repo }}
+          INPUTS_PACKAGE_DIR: ${{ inputs.package_dir }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          repo = os.environ["INPUTS_REPO"]
+          pkg_dir = os.environ["INPUTS_PACKAGE_DIR"]
+          p = Path(f"state/{repo}-attempted.json")
+          data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+          data[pkg_dir] = {
+              "version": os.environ.get("FAILED_VER", "unknown"),
+              "status": "dropped_from_batch",
+              "at": datetime.now(timezone.utc).isoformat(),
+          }
+          p.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          PY
+
+          git add "state/${INPUTS_REPO}-attempted.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(${INPUTS_REPO}): mark ${INPUTS_PACKAGE_DIR} dropped"
+            git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
+          fi
