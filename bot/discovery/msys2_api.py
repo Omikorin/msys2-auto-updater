@@ -22,6 +22,18 @@ def _extract_records(payload: Any) -> list[dict[str, Any]]:
     return []
 
 
+def _matches_repo(rec: dict[str, Any], upstream: str, dir_prefix: str) -> bool:
+    repo_url = rec.get("repo_url")
+    if repo_url:
+        norm = str(repo_url).strip().rstrip("/").removesuffix(".git").lower()
+        return norm.endswith(f"/{upstream.lower()}")
+
+    name = str(rec.get("repo_path") or rec.get("name") or "")
+    if dir_prefix:
+        return name.startswith(dir_prefix)
+    return not name.startswith("mingw-w64-")
+
+
 def discover(
     pkgs: dict[str, PkgInfo],
     repo_cfg: dict[str, Any],
@@ -38,47 +50,39 @@ def discover(
         )
         return []
 
+    upstream = repo_cfg["upstream"]
     dir_prefix = repo_cfg.get("dir_prefix", "")
     candidates: list[Candidate] = []
     unmatched_keys_logged = False
 
     for rec in records:
-        # defensive field extraction across packages.msys2.org /api/outofdate schema variants
-        name = rec.get("name") or rec.get("base") or rec.get("pkgbase")
-        new_ver = (
-            rec.get("new_version")
-            or rec.get("upstream_version")
-            or rec.get("latest_version")
-            or rec.get("external_version")
-        )
-        if not name or not new_ver:
+        if "version_upstream" not in rec:
             if not unmatched_keys_logged:
                 log.warning("Unexpected msys2_api record keys: %s", sorted(rec.keys()))
                 unmatched_keys_logged = True
             continue
 
-        # skip flagged version anomalies if present in payload
-        if rec.get("flagged") or rec.get("warning") or rec.get("has_warning"):
+        new_ver = rec.get("version_upstream")
+        if not new_ver:
             continue
 
-        # match record to the target repo (mingw-w64-* vs bare MSYS2 package dir)
-        if dir_prefix and not name.startswith(dir_prefix):
-            continue
-        if not dir_prefix and name.startswith("mingw-w64-"):
+        if not _matches_repo(rec, upstream, dir_prefix):
             continue
 
-        pkg = pkgs.get(name)
+        raw_path = str(rec.get("repo_path") or "").strip("/")
+        pkg_dir = raw_path if raw_path in pkgs else str(rec.get("name") or "")
+        pkg = pkgs.get(pkg_dir)
         if pkg is None:
             continue
 
-        # always compare against actual master PKGBUILD version, not cached API version
+        # always compare against actual master PKGBUILD version, not cached version_git
         clean_new = str(new_ver).strip()
         if clean_new == pkg.pkgver:
             continue
 
         candidates.append(
             Candidate(
-                pkg_dir=name,
+                pkg_dir=pkg_dir,
                 old_ver=pkg.pkgver,
                 new_ver=clean_new,
                 source="msys2_api",
