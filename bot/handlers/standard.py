@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 
 from bot.handlers.base import register
-from bot.models import UpdateResult
+from bot.models import PkgInfo, UpdateResult
+from bot.python_compat import verify_downloaded_sdist_pyproject
 
 _PKGVER_LINE = re.compile(r"^(pkgver=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE)
 _PKGREL_LINE = re.compile(r"^(pkgrel=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE)
@@ -40,12 +41,13 @@ class StandardHandler:
         old_ver: str,
         new_ver: str,
         extra_env: dict[str, str],
+        pkgs: dict[str, PkgInfo] | None = None,
+        dir_prefix: str = "",
     ) -> UpdateResult:
         ok, err_msg = bump_pkgbuild_version(pkg_dir / "PKGBUILD", new_ver)
         if not ok:
             return UpdateResult(False, err_msg)
 
-        # run updpkgsums as non-root 'builder' user inside Arch container
         env_args = [f"{k}={v}" for k, v in extra_env.items()]
         if sys.platform != "win32" and os.geteuid() == 0:
             cmd = ["runuser", "-u", "builder", "--", "env", *env_args, "updpkgsums"]
@@ -57,7 +59,20 @@ class StandardHandler:
         proc = subprocess.run(
             cmd, check=False, cwd=pkg_dir, env=run_env, capture_output=True, text=True
         )
-        # always remove downloaded tarballs so they are never committed
+
+        # Check downloaded sdist pyproject.toml BEFORE git clean deletes the tarball
+        sdist_err: str | None = None
+        pkg_info = pkgs.get(pkg_dir.name) if pkgs is not None else None
+        if (
+            proc.returncode == 0
+            and pkg_info is not None
+            and pkgs is not None
+            and (pkg_info.pypi_name or pkg_dir.name.startswith(f"{dir_prefix}python-"))
+        ):
+            sdist_err = verify_downloaded_sdist_pyproject(
+                pkg_dir, pkg_info, pkgs, dir_prefix
+            )
+
         subprocess.run(
             ["git", "clean", "-fdx", "."], check=False, cwd=pkg_dir, capture_output=True
         )
@@ -67,7 +82,9 @@ class StandardHandler:
             tail = " | ".join(err[-3:]) if err else "unknown error"
             return UpdateResult(False, f"updpkgsums failed: {tail}")
 
-        # verify at least one checksum line actually changed
+        if sdist_err is not None:
+            return UpdateResult(False, sdist_err)
+
         diff = subprocess.run(
             ["git", "diff", "--", "PKGBUILD"],
             check=False,

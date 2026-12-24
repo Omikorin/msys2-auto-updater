@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from bot import filters, github_ops, pkgbuild, planner
+from bot import filters, github_ops, pkgbuild, planner, python_compat
 from bot.discovery import msys2_api, nvchecker_gen
 from bot.handlers import shared_tarball as _shared_tarball_handler  # noqa: F401
 from bot.handlers import standard as _standard_handler  # noqa: F401
@@ -137,12 +137,24 @@ def main() -> None:
         for c in nv_cands:
             candidates_by_dir.setdefault(c.pkg_dir, c)
 
+    dir_prefix = repo_cfg.get("dir_prefix", "")
+
     kept, skipped = filters.filter_candidates(
         list(candidates_by_dir.values()), rules, attempted, open_pr_pkgs
     )
+    kept, py_skipped, inferred_reqs = python_compat.check_repo_python_compat(
+        kept, pkgs=pkgs, dir_prefix=dir_prefix
+    )
+    skipped.extend(py_skipped)
+
     effective_slots = max_open if args.dry_run else slots
     plans, plan_skipped = planner.build_plans(
-        kept, rules, effective_slots, pkgs=pkgs, open_pr_pkgs=open_pr_pkgs
+        kept,
+        rules,
+        effective_slots,
+        pkgs=pkgs,
+        open_pr_pkgs=open_pr_pkgs,
+        inferred_reqs=inferred_reqs,
     )
     skipped.extend(plan_skipped)
 
@@ -185,7 +197,12 @@ def main() -> None:
                 for item in plan.items:
                     handler_name = handler_map.get(item.pkg_dir, "standard")
                     res = get_handler(handler_name).apply(
-                        args.repo / item.pkg_dir, item.old_ver, item.new_ver, extra_env
+                        args.repo / item.pkg_dir,
+                        item.old_ver,
+                        item.new_ver,
+                        extra_env,
+                        pkgs=pkgs,
+                        dir_prefix=dir_prefix,
                     )
                     if res.ok:
                         succeeded.append(item)

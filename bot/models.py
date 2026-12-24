@@ -17,6 +17,7 @@ class PkgInfo:
     repo_url: str | None = None
     source_urls: list[str] = field(default_factory=list)
     depends: list[str] = field(default_factory=list)
+    makedepends: list[str] = field(default_factory=list)
     raw_text: str = ""
 
     @property

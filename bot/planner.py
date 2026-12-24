@@ -31,20 +31,22 @@ def _risk_sort_key(c: Candidate) -> tuple[int, int, str]:
 def _apply_constraints(
     candidates: list[Candidate],
     rules: dict[str, Any],
+    inferred_reqs: dict[str, set[str]] | None = None,
 ) -> tuple[list[Candidate], list[SkippedItem], dict[str, set[str]]]:
-    """Filter out candidates whose directional constraints are unmet.
+    """Filter out candidates whose directional or inferred constraints are unmet.
 
     Returns (remaining_candidates, newly_skipped, active_required_pairs).
     """
     constraints = rules.get("constraints", [])
+    inferred = inferred_reqs or {}
     by_dir = {c.pkg_dir: c for c in candidates}
     skipped: list[SkippedItem] = []
 
-    # fixpoint loop so transitive requirements (A -> B -> C) drop cleanly
     while True:
         active_reqs: dict[str, set[str]] = defaultdict(set)
         to_drop: dict[str, str] = {}
 
+        # manual [[constraints]] from rules.toml
         for rule in constraints:
             pkg_dir = rule["package"]
             cand = by_dir.get(pkg_dir)
@@ -60,6 +62,16 @@ def _apply_constraints(
                 why = rule.get("reason", "")
                 detail = f"constraint_missing:{','.join(missing)}"
                 to_drop[pkg_dir] = f"{detail} ({why})" if why else detail
+            else:
+                active_reqs[pkg_dir].update(reqs)
+
+        # auto-inferred Python dep/revdep pairs from python_compat
+        for pkg_dir, reqs in inferred.items():
+            if pkg_dir not in by_dir or pkg_dir in to_drop:
+                continue
+            missing = sorted(r for r in reqs if r not in by_dir)
+            if missing:
+                to_drop[pkg_dir] = f"inferred_dep_dropped:{','.join(missing)}"
             else:
                 active_reqs[pkg_dir].update(reqs)
 
@@ -95,6 +107,7 @@ def build_plans(
     slots: int,
     pkgs: dict[str, PkgInfo],
     open_pr_pkgs: set[str],
+    inferred_reqs: dict[str, set[str]] | None = None,
 ) -> tuple[list[PRPlan], list[SkippedItem]]:
     if slots <= 0 or not candidates:
         return [], []
@@ -106,8 +119,10 @@ def build_plans(
     batch_prefixes = list(limits.get("batch_prefixes", []))
     groups: dict[str, dict[str, Any]] = rules.get("groups", {})
 
-    # enforce directional constraints first
-    candidates, constraint_skipped, active_reqs = _apply_constraints(candidates, rules)
+    # enforce directional + PyPI-inferred constraints first
+    candidates, constraint_skipped, active_reqs = _apply_constraints(
+        candidates, rules, inferred_reqs=inferred_reqs
+    )
     by_dir = {c.pkg_dir: c for c in candidates}
     used: set[str] = set()
     plans: list[PRPlan] = []

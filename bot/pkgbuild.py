@@ -73,6 +73,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
     refs = _extract_array(text, "msys2_references")
     sources = _extract_array(text, "source")
     depends = _extract_array(text, "depends")
+    makedepends = _extract_array(text, "makedepends")
 
     return PkgInfo(
         pkg_dir=pkg_dir_path.name,
@@ -86,6 +87,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         repo_url=repo_url,
         source_urls=sources,
         depends=depends,
+        makedepends=makedepends,
         raw_text=text,
     )
 
