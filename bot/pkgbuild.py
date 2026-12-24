@@ -8,6 +8,8 @@ from bot.models import PkgInfo
 _VAR_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
 _PKGVER_FUNC_RE = re.compile(r"^\s*pkgver\s*\(\s*\)", re.MULTILINE)
 _ARRAY_RE_CACHE: dict[str, re.Pattern[str]] = {}
+_ARRAY_TOKEN_RE = re.compile(r"(?<!\S)#[^\n]*|((?:[^\s'\"]+|'[^']*'|\"[^\"]*\")+)")
+_WORD_PART_RE = re.compile(r"'([^']*)'|\"([^\"]*)\"|([^\s'\"]+)")
 
 
 def _strip_quotes(val: str) -> str:
@@ -25,12 +27,19 @@ def _extract_array(text: str, name: str) -> list[str]:
     m = pat.search(text)
     if not m:
         return []
-    body = m.group(1)
-    # Remove shell comments inside arrays
-    lines = [re.sub(r"(?<!\$)#.*$", "", line) for line in body.splitlines()]
-    cleaned = " ".join(lines)
-    items = re.findall(r"'([^']*)'|\"([^\"]*)\"|(\S+)", cleaned)
-    return [next(x for x in tup if x) for tup in items]
+
+    results: list[str] = []
+    for tok_match in _ARRAY_TOKEN_RE.finditer(m.group(1)):
+        raw_word = tok_match.group(1)
+        if not raw_word:
+            continue  # shell comment
+        val = "".join(
+            p.group(1) or p.group(2) or p.group(3) or ""
+            for p in _WORD_PART_RE.finditer(raw_word)
+        )
+        if val:
+            results.append(val)
+    return results
 
 
 def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
