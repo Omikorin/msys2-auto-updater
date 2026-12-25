@@ -9,6 +9,26 @@
     "status": "opened",
     "version": "0.3.14"
   },
+  "mingw-w64-clip": {
+    "at": "2026-12-25T03:25:40.791743+00:00",
+    "status": "opened",
+    "version": "1.16"
+  },
+  "mingw-w64-cubelib": {
+    "at": "2026-12-25T03:25:40.791743+00:00",
+    "status": "opened",
+    "version": "4.9.1"
+  },
+  "mingw-w64-cubew": {
+    "at": "2026-12-25T03:25:40.791743+00:00",
+    "status": "opened",
+    "version": "4.9.1"
+  },
+  "mingw-w64-directx-headers": {
+    "at": "2026-12-25T03:25:40.791743+00:00",
+    "status": "opened",
+    "version": "1.721.2"
+  },
   "mingw-w64-fast_float": {
     "at": "2026-12-25T01:04:14.941878+00:00",
     "status": "opened",
@@ -19,6 +39,11 @@
     "status": "opened",
     "version": "1.6.6"
   },
+  "mingw-w64-granite": {
+    "at": "2026-12-25T03:25:40.791743+00:00",
+    "status": "opened",
+    "version": "6.3.0"
+  },
   "mingw-w64-gsoap": {
     "at": "2026-12-25T01:04:14.941878+00:00",
     "status": "opened",
@@ -28,6 +53,11 @@
     "at": "2026-12-25T01:04:14.941878+00:00",
     "status": "opened",
     "version": "0.173.1"
+  },
+  "mingw-w64-iir": {
+    "at": "2026-12-25T03:25:40.791743+00:00",
+    "status": "opened",
+    "version": "1.11.1"
   },
   "mingw-w64-kicad-doc": {
     "at": "2026-12-25T01:04:14.941878+00:00",
@@ -77,15 +107,21 @@
     "status": "opened",
     "version": "9.9.1"
   },
+  "mingw-w64-python-archinfo": {
+    "at": "2026-12-25T03:25:40.791743+00:00",
+    "status": "opened",
+    "version": "10.0.10"
+  },
   "mingw-w64-python-cmd2": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
     "version": "4.5.0"
   },
   "mingw-w64-python-hypothesis": {
-    "at": "2026-12-25T00:15:39.553552+00:00",
-    "status": "opened",
-    "version": "6.178.0"
+    "at": "2026-12-25T03:25:40.791743+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/h/hypothesis/hypothesis-6.179.0.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "6.179.0"
   },
   "mingw-w64-python-jsonpointer": {
     "at": "2026-12-25T00:15:39.553552+00:00",
