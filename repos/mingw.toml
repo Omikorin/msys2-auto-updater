@@ -178,3 +178,4 @@ globs = [
 "mingw-w64-libbluray" = "missing release in archive; Arch is updated"
 "mingw-w64-libsixel" = "tarball needs a check"
 "mingw-w64-json-c" = "bad versioning probably"
+"mingw-w64-mdloader" = "tag 1.05 is invalid"
