@@ -174,6 +174,11 @@
     "status": "opened",
     "version": "1.8.0"
   },
+  "mingw-w64-libplist": {
+    "at": "2026-12-25T14:41:11.900728+00:00",
+    "status": "opened",
+    "version": "2.9.0"
+  },
   "mingw-w64-libresidfp": {
     "at": "2026-12-25T13:34:09.054315+00:00",
     "status": "opened",
@@ -217,11 +222,26 @@
     "status": "opened",
     "version": "0.55.11"
   },
+  "mingw-w64-lz4": {
+    "at": "2026-12-25T14:41:11.900728+00:00",
+    "status": "opened",
+    "version": "1.12.0"
+  },
+  "mingw-w64-manifold": {
+    "at": "2026-12-25T14:41:11.900728+00:00",
+    "status": "opened",
+    "version": "3.5.5"
+  },
   "mingw-w64-maturin": {
     "at": "2026-12-25T03:56:37.223027+00:00",
     "reason": "pyproject_new_build_dep:setuptools",
     "status": "failed",
     "version": "1.17.0"
+  },
+  "mingw-w64-mdloader": {
+    "at": "2026-12-25T14:41:11.900728+00:00",
+    "status": "opened",
+    "version": "1.05"
   },
   "mingw-w64-mimalloc": {
     "at": "2026-12-25T01:57:25.027566+00:00",
@@ -237,6 +257,16 @@
     "at": "2026-12-25T05:04:24.094951+00:00",
     "status": "opened",
     "version": "0.12.1"
+  },
+  "mingw-w64-nodeeditor": {
+    "at": "2026-12-25T14:41:11.900728+00:00",
+    "status": "opened",
+    "version": "3.6.0"
+  },
+  "mingw-w64-ocaml": {
+    "at": "2026-12-25T14:41:11.900728+00:00",
+    "status": "opened",
+    "version": "5.5.2"
   },
   "mingw-w64-opencl-icd": {
     "at": "2026-12-25T04:23:25.234442+00:00",
