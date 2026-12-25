@@ -165,4 +165,6 @@ globs = [
 [hold]
 # Temporarily blocked packages with a human-readable reason
 # mingw-w64-python-pydantic = "waiting for sqlmodel compatibility"
-mingw-w64-python-trustme = "missing release on PyPI; Arch is updated"
+"mingw-w64-python-trustme" = "missing release on PyPI; Arch is updated"
+"mingw-w64-libbluray" = "missing release in archive; Arch is updated"
+"mingw-w64-libxml++" = "https://github.com/libxmlplusplus/libxmlplusplus/releases#release-3.2.6"
