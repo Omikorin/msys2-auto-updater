@@ -218,9 +218,9 @@
     "version": "1.1.3"
   },
   "mingw-w64-lux-cli": {
-    "at": "2026-12-25T13:54:48.828977+00:00",
+    "at": "2026-12-25T20:55:36.282906+00:00",
     "status": "opened",
-    "version": "0.55.11"
+    "version": "0.55.12"
   },
   "mingw-w64-lz4": {
     "at": "2026-12-25T14:41:11.900728+00:00",
@@ -233,10 +233,10 @@
     "version": "3.5.5"
   },
   "mingw-w64-maturin": {
-    "at": "2026-12-25T03:56:37.223027+00:00",
+    "at": "2026-12-25T20:55:36.282906+00:00",
     "reason": "pyproject_new_build_dep:setuptools",
     "status": "failed",
-    "version": "1.17.0"
+    "version": "1.17.1"
   },
   "mingw-w64-mdloader": {
     "at": "2026-12-25T14:41:11.900728+00:00",
@@ -291,10 +291,20 @@
     "status": "failed",
     "version": "3.1.17.0"
   },
+  "mingw-w64-pfunit": {
+    "at": "2026-12-25T20:55:36.282906+00:00",
+    "status": "opened",
+    "version": "4.24.1"
+  },
   "mingw-w64-powersession-rs": {
     "at": "2026-12-25T01:57:25.027566+00:00",
     "status": "opened",
     "version": "0.1.17"
+  },
+  "mingw-w64-pragtical": {
+    "at": "2026-12-25T20:55:36.282906+00:00",
+    "status": "opened",
+    "version": "3.16.0"
   },
   "mingw-w64-proj": {
     "at": "2026-12-25T01:57:25.027566+00:00",
@@ -342,6 +352,11 @@
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
     "version": "1.2.1"
+  },
+  "mingw-w64-python-pyreadline3": {
+    "at": "2026-12-25T20:55:36.282906+00:00",
+    "status": "opened",
+    "version": "3.8.1"
   },
   "mingw-w64-python-python-discovery": {
     "at": "2026-12-25T00:15:39.553552+00:00",
