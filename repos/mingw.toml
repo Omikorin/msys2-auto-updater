@@ -150,6 +150,7 @@ globs = [
   "mingw-w64-clang*",
   "mingw-w64-gcc*",
   "mingw-w64-gdal",
+  "mingw-w64-kicad*",
   "mingw-w64-krita",
   "mingw-w64-nodejs*",
   "mingw-w64-onnx*",
