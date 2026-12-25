@@ -66,6 +66,16 @@ members = [
   "mingw-w64-python-httpx2",
 ]
 
+[groups.pygments]
+mode = "lockstep"
+handler = "shared_tarball"
+primary = "mingw-w64-python-pygments"
+propagate_version = true
+members = [
+  "mingw-w64-python-pygments",
+  "mingw-w64-python-pygments-docs",
+]
+
 [groups.fastapi]
 mode = "soft"
 members = ["mingw-w64-python-fastapi", "mingw-w64-python-sqlmodel"]
@@ -129,7 +139,6 @@ requires = ["mingw-w64-python-pylint"]
 reason = "pylint pins astroid minor version"
 
 [handlers]
-
 [handlers.mingw-w64-open62541]
 handler = "github_submodule"
 repo = "open62541/open62541"

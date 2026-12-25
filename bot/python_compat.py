@@ -22,6 +22,8 @@ log = logging.getLogger(__name__)
 _DEP_OP_RE = re.compile(r"[<>=!~].*$")
 _PREFIX_RE = re.compile(r"^\$\{?MINGW_PACKAGE_PREFIX\}?-")
 _ARCHIVE_SUFFIXES = (".tar.gz", ".tgz", ".tar.xz", ".tar.bz2", ".zip")
+_PEP517_FRONTENDS = {"build", "installer", "pip", "gpep517"}
+
 
 # build-time packages that don't always follow a 1:1 python-<name> mapping
 _BUILD_DEP_ALIASES = {
@@ -40,6 +42,10 @@ _BUILD_DEP_ALIASES = {
     "cmake": "cmake",
     "ninja": "ninja",
 }
+
+
+def _is_doc_package(pkg_dir: str) -> bool:
+    return pkg_dir.endswith(("-docs", "-doc"))
 
 
 def norm_pypi(name: str) -> str:
@@ -120,6 +126,8 @@ def build_pypi_index(pkgs: dict[str, PkgInfo], dir_prefix: str) -> dict[str, Pkg
     idx: dict[str, PkgInfo] = {}
     py_prefix = f"{dir_prefix}python-"
     for pkg_dir, pkg in pkgs.items():
+        if _is_doc_package(pkg_dir):
+            continue
         if pkg.pypi_name:
             idx[norm_pypi(pkg.pypi_name)] = pkg
         elif pkg_dir.startswith(py_prefix):
@@ -164,6 +172,8 @@ def check_repo_python_compat(
     # reverse-dependency map: pkg_dir -> list of PkgInfo that depend on it
     rev_deps: dict[str, list[PkgInfo]] = defaultdict(list)
     for pkg in pkgs.values():
+        if _is_doc_package(pkg.pkg_dir):
+            continue
         for dep in pkg.depends:
             target = _dep_to_pkg_dir(dep, dir_prefix)
             if target in pkgs:
@@ -177,7 +187,7 @@ def check_repo_python_compat(
     for pkg_dir in list(by_dir):
         cand = by_dir[pkg_dir]
         pkg = cand.pkg
-        if pkg is None or not pkg.pypi_name:
+        if pkg is None or not pkg.pypi_name or _is_doc_package(pkg_dir):
             continue
 
         info = cache.get_info(pkg.pypi_name, cand.new_ver)
@@ -236,7 +246,7 @@ def check_repo_python_compat(
     for pkg_dir in list(by_dir):
         cand = by_dir[pkg_dir]
         pkg = cand.pkg
-        if pkg is None or not pkg.pypi_name:
+        if pkg is None or not pkg.pypi_name or _is_doc_package(pkg_dir):
             continue
         cand_norm = norm_pypi(pkg.pypi_name)
         new_v = Version(cand.new_ver)
@@ -330,6 +340,9 @@ def verify_downloaded_sdist_pyproject(
 
     Returns an error string if [build-system] or [project] is incompatible, else None.
     """
+    if _is_doc_package(pkg.pkg_dir):
+        return None
+
     archives = [
         p
         for p in pkg_dir.iterdir()
@@ -351,24 +364,25 @@ def verify_downloaded_sdist_pyproject(
     env = _marker_env(py_full)
     pypi_idx = build_pypi_index(pkgs, dir_prefix)
 
-    # check [build-system].requires against PKGBUILD makedepends & repo versions
+    # check [build-system].requires only if PKGBUILD actually uses a PEP 517 frontend
     existing_make = {_dep_to_pypi(d) for d in pkg.makedepends}
     existing_make.update(_dep_to_pypi(d) for d in pkg.depends)
 
-    build_reqs = data.get("build-system", {}).get("requires") or []
-    for req in _active_requirements(build_reqs, env):
-        dep_norm = _BUILD_DEP_ALIASES.get(norm_pypi(req.name), norm_pypi(req.name))
-        # non-Python build tools like cmake/ninja live directly in makedepends
-        if dep_norm not in existing_make:
-            return f"pyproject_new_build_dep:{req.name}"
+    if existing_make & _PEP517_FRONTENDS:
+        build_reqs = data.get("build-system", {}).get("requires") or []
+        for req in _active_requirements(build_reqs, env):
+            dep_norm = _BUILD_DEP_ALIASES.get(norm_pypi(req.name), norm_pypi(req.name))
+            # non-Python build tools like cmake/ninja live directly in makedepends
+            if dep_norm not in existing_make:
+                return f"pyproject_new_build_dep:{req.name}"
 
-        dep_pkg = pypi_idx.get(dep_norm) or pkgs.get(f"{dir_prefix}{dep_norm}")
-        if dep_pkg and str(req.specifier):
-            try:
-                if Version(dep_pkg.pkgver) not in req.specifier:
-                    return f"pyproject_build_dep_version:{req.name}{req.specifier}(repo={dep_pkg.pkgver})"
-            except InvalidVersion:
-                pass
+            dep_pkg = pypi_idx.get(dep_norm) or pkgs.get(f"{dir_prefix}{dep_norm}")
+            if dep_pkg and str(req.specifier):
+                try:
+                    if Version(dep_pkg.pkgver) not in req.specifier:
+                        return f"pyproject_build_dep_version:{req.name}{req.specifier}(repo={dep_pkg.pkgver})"
+                except InvalidVersion:
+                    pass
 
     # fallback check for static [project] metadata (useful for non-PyPI GitHub tarballs)
     proj = data.get("project", {})
