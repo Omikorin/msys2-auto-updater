@@ -152,3 +152,4 @@ globs = [
 [hold]
 # Temporarily blocked packages with a human-readable reason
 # mingw-w64-python-pydantic = "waiting for sqlmodel compatibility"
+mingw-w64-python-trustme = "missing release on PyPI; Arch is updated"
