@@ -148,6 +148,7 @@ submodules = { _nodeset_commit = "deps/ua-nodeset" }
 
 [ignore]
 globs = [
+  "mingw-w64-cairomm*",
   "mingw-w64-clang*",
   "mingw-w64-gcc*",
   "mingw-w64-gdal",
