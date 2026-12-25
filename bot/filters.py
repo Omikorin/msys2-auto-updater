@@ -40,6 +40,7 @@ def filter_candidates(
 ) -> tuple[list[Candidate], list[SkippedItem]]:
     limits = rules.get("limits", {})
     holds = rules.get("hold", {})
+    handlers = rules.get("handlers", {})
     batch_prefixes = tuple(limits.get("batch_prefixes", []))
     max_patches_standalone = int(limits.get("max_patches_standalone", 2))
     max_patches_batch = int(limits.get("max_patches_batch", 1))
@@ -71,6 +72,9 @@ def filter_candidates(
             continue
         if pkg.has_pkgver_func or pkg.has_dynamic_pkgver:
             skip(c, "dynamic_pkgver")
+            continue
+        if pkg.pinned_commit_vars and c.pkg_dir not in handlers:
+            skip(c, f"pinned_commit_var:{','.join(pkg.pinned_commit_vars)}")
             continue
 
         try:

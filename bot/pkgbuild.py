@@ -10,6 +10,10 @@ _PKGVER_FUNC_RE = re.compile(r"^\s*pkgver\s*\(\s*\)", re.MULTILINE)
 _ARRAY_RE_CACHE: dict[str, re.Pattern[str]] = {}
 _ARRAY_TOKEN_RE = re.compile(r"(?<!\S)#[^\n]*|((?:[^\s'\"]+|'[^']*'|\"[^\"]*\")+)")
 _WORD_PART_RE = re.compile(r"'([^']*)'|\"([^\"]*)\"|([^\s'\"]+)")
+_PINNED_COMMIT_RE = re.compile(
+    r"^(_[A-Za-z0-9_]*commit)=['\"]?([0-9a-fA-F]{8,40})['\"]?\s*(?:#.*)?$",
+    re.MULTILINE,
+)
 
 
 def _strip_quotes(val: str) -> str:
@@ -83,6 +87,11 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
     sources = _extract_array(text, "source")
     depends = _extract_array(text, "depends")
     makedepends = _extract_array(text, "makedepends")
+    pinned_commit_vars = [
+        m.group(1)
+        for m in _PINNED_COMMIT_RE.finditer(text)
+        if not m.group(2).isdigit() or len(m.group(2)) == 40
+    ]
 
     return PkgInfo(
         pkg_dir=pkg_dir_path.name,
@@ -97,6 +106,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         source_urls=sources,
         depends=depends,
         makedepends=makedepends,
+        pinned_commit_vars=pinned_commit_vars,
         raw_text=text,
     )
 

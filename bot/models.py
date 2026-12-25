@@ -18,6 +18,7 @@ class PkgInfo:
     source_urls: list[str] = field(default_factory=list)
     depends: list[str] = field(default_factory=list)
     makedepends: list[str] = field(default_factory=list)
+    pinned_commit_vars: list[str] = field(default_factory=list)
     raw_text: str = ""
 
     @property

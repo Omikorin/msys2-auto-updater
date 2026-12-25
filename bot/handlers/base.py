@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from bot.models import PkgInfo, PRPlan, UpdateResult
 
@@ -17,6 +17,7 @@ class UpdateHandler(Protocol):
         extra_env: dict[str, str],
         pkgs: dict[str, PkgInfo] | None = None,
         dir_prefix: str = "",
+        config: dict[str, Any] | None = None
     ) -> UpdateResult: ...
 
 

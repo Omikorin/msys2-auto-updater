@@ -129,9 +129,12 @@ requires = ["mingw-w64-python-pylint"]
 reason = "pylint pins astroid minor version"
 
 [handlers]
-# Register future custom handlers here, e.g.:
-# mingw-w64-ty = "ty"
-# llvm - one download for all checksums
+
+[handlers.mingw-w64-open62541]
+handler = "github_submodule"
+repo = "open62541/open62541"
+tag_template = "v{version}"
+submodules = { _nodeset_commit = "deps/ua-nodeset" }
 
 [ignore]
 globs = [

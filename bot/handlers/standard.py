@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from bot.handlers.base import register
 from bot.models import PkgInfo, UpdateResult
@@ -43,6 +44,7 @@ class StandardHandler:
         extra_env: dict[str, str],
         pkgs: dict[str, PkgInfo] | None = None,
         dir_prefix: str = "",
+        config: dict[str, Any] | None = None
     ) -> UpdateResult:
         ok, err_msg = bump_pkgbuild_version(pkg_dir / "PKGBUILD", new_ver)
         if not ok:

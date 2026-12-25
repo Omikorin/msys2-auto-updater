@@ -13,6 +13,7 @@ from typing import Any
 
 from bot import filters, github_ops, pkgbuild, planner, python_compat
 from bot.discovery import msys2_api, nvchecker_gen
+from bot.handlers import github_submodule as _github_submodule_handler  # noqa: F401
 from bot.handlers import rebuild as _rebuild_handler  # noqa: F401  # noqa: F401
 from bot.handlers import shared_tarball as _shared_tarball_handler  # noqa: F401
 from bot.handlers import standard as _standard_handler  # noqa: F401
@@ -239,11 +240,17 @@ def main() -> None:
                             break
             else:
                 for item in plan.items:
-                    handler_name = (
-                        "rebuild"
-                        if item.is_rebuild
-                        else handler_map.get(item.pkg_dir, "standard")
-                    )
+                    raw_handler = handler_map.get(item.pkg_dir, "standard")
+                    if item.is_rebuild:
+                        handler_name = "rebuild"
+                        handler_cfg = None
+                    elif isinstance(raw_handler, dict):
+                        handler_name = str(raw_handler["handler"])
+                        handler_cfg = raw_handler
+                    else:
+                        handler_name = str(raw_handler)
+                        handler_cfg = None
+
                     res = get_handler(handler_name).apply(
                         args.repo / item.pkg_dir,
                         item.old_ver,
@@ -251,6 +258,7 @@ def main() -> None:
                         extra_env,
                         pkgs=pkgs,
                         dir_prefix=dir_prefix,
+                        config=handler_cfg,
                     )
                     if res.ok:
                         succeeded.append(item)

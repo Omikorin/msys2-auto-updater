@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from bot.handlers.base import register
 from bot.models import PkgInfo, UpdateResult
@@ -21,6 +22,7 @@ class RebuildHandler:
         extra_env: dict[str, str],
         pkgs: dict[str, PkgInfo] | None = None,
         dir_prefix: str = "",
+        config: dict[str, Any] | None = None
     ) -> UpdateResult:
         pb = pkg_dir / "PKGBUILD"
         text = pb.read_text(encoding="utf-8")
