@@ -9,6 +9,32 @@
     "status": "opened",
     "version": "0.3.14"
   },
+  "mingw-w64-fast_float": {
+    "at": "2026-12-25T01:04:14.941878+00:00",
+    "status": "opened",
+    "version": "9.0.2"
+  },
+  "mingw-w64-freetds": {
+    "at": "2026-12-25T01:04:14.941878+00:00",
+    "status": "opened",
+    "version": "1.6.6"
+  },
+  "mingw-w64-gsoap": {
+    "at": "2026-12-25T01:04:14.941878+00:00",
+    "status": "opened",
+    "version": "2.8.149"
+  },
+  "mingw-w64-hugo": {
+    "at": "2026-12-25T01:04:14.941878+00:00",
+    "status": "opened",
+    "version": "0.173.1"
+  },
+  "mingw-w64-kicad-doc": {
+    "at": "2026-12-25T01:04:14.941878+00:00",
+    "reason": "updpkgsums succeeded but no checksum changed",
+    "status": "failed",
+    "version": "10.0.9"
+  },
   "mingw-w64-python-cmd2": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
