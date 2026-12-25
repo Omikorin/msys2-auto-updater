@@ -55,6 +55,11 @@
     "status": "opened",
     "version": "1.6.6"
   },
+  "mingw-w64-frei0r-plugins": {
+    "at": "2026-12-25T13:34:09.054315+00:00",
+    "status": "opened",
+    "version": "3.9.2"
+  },
   "mingw-w64-granite": {
     "at": "2026-12-25T03:25:40.791743+00:00",
     "status": "opened",
@@ -122,6 +127,11 @@
     "at": "2026-12-25T05:04:24.094951+00:00",
     "status": "opened",
     "version": "0.8.2"
+  },
+  "mingw-w64-libresidfp": {
+    "at": "2026-12-25T13:34:09.054315+00:00",
+    "status": "opened",
+    "version": "1.3.1"
   },
   "mingw-w64-libsixel": {
     "at": "2026-12-25T03:56:37.223027+00:00",
@@ -274,9 +284,9 @@
     "version": "1.3.0"
   },
   "mingw-w64-python-turbohtml": {
-    "at": "2026-12-25T05:04:24.094951+00:00",
+    "at": "2026-12-25T13:34:09.054315+00:00",
     "status": "opened",
-    "version": "1.18.0"
+    "version": "1.18.1"
   },
   "mingw-w64-python-types-python-dateutil": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -364,9 +374,24 @@
     "status": "opened",
     "version": "0.2.131"
   },
+  "mingw-w64-wasmtime": {
+    "at": "2026-12-25T13:34:09.054315+00:00",
+    "status": "opened",
+    "version": "52.0.1"
+  },
+  "mingw-w64-xlsxio": {
+    "at": "2026-12-25T13:34:09.054315+00:00",
+    "status": "opened",
+    "version": "0.2.39"
+  },
   "mingw-w64-zathura-pdf-mupdf": {
     "at": "2026-12-25T02:39:47.591427+00:00",
     "status": "opened",
     "version": "2026.12.23"
+  },
+  "mingw-w64-zellij": {
+    "at": "2026-12-25T13:34:09.054315+00:00",
+    "status": "opened",
+    "version": "0.46.2"
   }
 }
