@@ -4,6 +4,12 @@
     "status": "opened",
     "version": "1.12.0"
   },
+  "maturin": {
+    "at": "2026-12-25T20:56:39.117269+00:00",
+    "reason": "pyproject_new_build_dep:setuptools",
+    "status": "failed",
+    "version": "1.17.1"
+  },
   "python-markdown": {
     "at": "2026-12-25T04:16:28.526865+00:00",
     "status": "opened",
