@@ -59,6 +59,11 @@
     "status": "opened",
     "version": "1.11.1"
   },
+  "mingw-w64-kdstatemachineeditor": {
+    "at": "2026-12-25T03:56:37.223027+00:00",
+    "status": "opened",
+    "version": "2.4.0"
+  },
   "mingw-w64-kicad-doc": {
     "at": "2026-12-25T01:04:14.941878+00:00",
     "reason": "updpkgsums succeeded but no checksum changed",
@@ -81,6 +86,12 @@
     "status": "opened",
     "version": "0.6.3"
   },
+  "mingw-w64-libsixel": {
+    "at": "2026-12-25T03:56:37.223027+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/saitoha/libsixel/archive/v1.10.5/v1.10.5.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "1.10.5"
+  },
   "mingw-w64-libxisf": {
     "at": "2026-12-25T01:25:55.865412+00:00",
     "status": "opened",
@@ -92,10 +103,31 @@
     "status": "failed",
     "version": "3.2.6"
   },
+  "mingw-w64-livechart-gtk3": {
+    "at": "2026-12-25T03:56:37.223027+00:00",
+    "status": "opened",
+    "version": "1.10.0"
+  },
+  "mingw-w64-lsp-dsp-lib": {
+    "at": "2026-12-25T03:56:37.223027+00:00",
+    "status": "opened",
+    "version": "1.1.3"
+  },
+  "mingw-w64-maturin": {
+    "at": "2026-12-25T03:56:37.223027+00:00",
+    "reason": "pyproject_new_build_dep:setuptools",
+    "status": "failed",
+    "version": "1.17.0"
+  },
   "mingw-w64-mimalloc": {
     "at": "2026-12-25T01:57:25.027566+00:00",
     "status": "opened",
     "version": "3.7.3"
+  },
+  "mingw-w64-moor": {
+    "at": "2026-12-25T03:56:37.223027+00:00",
+    "status": "opened",
+    "version": "2.20.0"
   },
   "mingw-w64-powersession-rs": {
     "at": "2026-12-25T01:57:25.027566+00:00",
