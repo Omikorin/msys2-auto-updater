@@ -108,6 +108,21 @@
     "status": "opened",
     "version": "0.6.3"
   },
+  "mingw-w64-libgovirt": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "status": "opened",
+    "version": "0.3.11"
+  },
+  "mingw-w64-libgsf": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "status": "opened",
+    "version": "1.14.62"
+  },
+  "mingw-w64-liblcf": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "status": "opened",
+    "version": "0.8.2"
+  },
   "mingw-w64-libsixel": {
     "at": "2026-12-25T03:56:37.223027+00:00",
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/saitoha/libsixel/archive/v1.10.5/v1.10.5.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
@@ -130,6 +145,12 @@
     "status": "opened",
     "version": "1.10.0"
   },
+  "mingw-w64-lpsolve": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://downloads.sourceforge.net/project/lpsolve/lpsolve/5.5.2.14/lp_solve_5.5.2.14_source.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "5.5.2.14"
+  },
   "mingw-w64-lsp-dsp-lib": {
     "at": "2026-12-25T03:56:37.223027+00:00",
     "status": "opened",
@@ -151,10 +172,21 @@
     "status": "opened",
     "version": "2.20.0"
   },
+  "mingw-w64-neocmakelsp": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "status": "opened",
+    "version": "0.12.1"
+  },
   "mingw-w64-opencl-icd": {
     "at": "2026-12-25T04:23:25.234442+00:00",
     "status": "opened",
     "version": "2026.12.21"
+  },
+  "mingw-w64-osl": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/periscop/openscop/releases/download/0.9.8/osl-0.9.8.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.9.8"
   },
   "mingw-w64-paper-terminal": {
     "at": "2026-12-25T04:23:25.234442+00:00",
@@ -241,6 +273,11 @@
     "status": "failed",
     "version": "1.3.0"
   },
+  "mingw-w64-python-turbohtml": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "status": "opened",
+    "version": "1.18.0"
+  },
   "mingw-w64-python-types-python-dateutil": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
@@ -256,6 +293,11 @@
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/githubuser0xFFFF/Qt-Advanced-Docking-System/archive/5.1.1/qt-advanced-docking-system-5.1.1.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
     "status": "failed",
     "version": "5.1.1"
+  },
+  "mingw-w64-quantlib": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "status": "opened",
+    "version": "1.44.1"
   },
   "mingw-w64-ruby-rake-compiler": {
     "at": "2026-12-25T01:57:25.027566+00:00",
@@ -282,10 +324,20 @@
     "status": "opened",
     "version": "1.12.4"
   },
+  "mingw-w64-tomlplusplus": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "status": "opened",
+    "version": "3.5.2"
+  },
   "mingw-w64-uasm": {
     "at": "2026-12-25T04:36:22.414550+00:00",
     "status": "opened",
     "version": "2.63"
+  },
+  "mingw-w64-usql": {
+    "at": "2026-12-25T05:04:24.094951+00:00",
+    "status": "opened",
+    "version": "0.8.2"
   },
   "mingw-w64-vestige": {
     "at": "2026-12-25T02:39:47.591427+00:00",
