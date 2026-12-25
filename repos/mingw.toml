@@ -77,6 +77,13 @@ members = [
   "mingw-w64-python-pygments-docs",
 ]
 
+[groups.cube]
+mode = "soft"
+members = [
+  "mingw-w64-cubew",
+  "mingw-w64-cubelib",
+]
+
 [groups.fastapi]
 mode = "soft"
 members = ["mingw-w64-python-fastapi", "mingw-w64-python-sqlmodel"]
