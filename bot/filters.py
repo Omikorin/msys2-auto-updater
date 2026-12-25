@@ -76,6 +76,9 @@ def filter_candidates(
         if pkg.pinned_commit_vars and c.pkg_dir not in handlers:
             skip(c, f"pinned_commit_var:{','.join(pkg.pinned_commit_vars)}")
             continue
+        if not pkg.source_uses_pkgver and c.pkg_dir not in handlers:
+            skip(c, "source_ignores_pkgver")
+            continue
 
         try:
             v_old = Version(c.old_ver)

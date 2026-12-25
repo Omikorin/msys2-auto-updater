@@ -10,10 +10,55 @@ _PKGVER_FUNC_RE = re.compile(r"^\s*pkgver\s*\(\s*\)", re.MULTILINE)
 _ARRAY_RE_CACHE: dict[str, re.Pattern[str]] = {}
 _ARRAY_TOKEN_RE = re.compile(r"(?<!\S)#[^\n]*|((?:[^\s'\"]+|'[^']*'|\"[^\"]*\")+)")
 _WORD_PART_RE = re.compile(r"'([^']*)'|\"([^\"]*)\"|([^\s'\"]+)")
-_PINNED_COMMIT_RE = re.compile(
-    r"^(_[A-Za-z0-9_]*commit)=['\"]?([0-9a-fA-F]{8,40})['\"]?\s*(?:#.*)?$",
+_FULL_SHA_VAR_RE = re.compile(
+    r"^(_[A-Za-z0-9_]+)=['\"]?([0-9a-fA-F]{40})['\"]?\s*(?:#.*)?$",
     re.MULTILINE,
 )
+_NAMED_COMMIT_VAR_RE = re.compile(
+    r"^(_[A-Za-z0-9_]*(?:commit|rev|sha|hash))=['\"]?([0-9a-fA-F]{8,40})['\"]?\s*(?:#.*)?$",
+    re.MULTILINE | re.IGNORECASE,
+)
+_ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.+)$", re.MULTILINE)
+
+
+def _find_pinned_commit_vars(text: str) -> list[str]:
+    found: dict[str, None] = {}
+    for m in _FULL_SHA_VAR_RE.finditer(text):
+        if not m.group(2).isdigit():
+            found[m.group(1)] = None
+    for m in _NAMED_COMMIT_VAR_RE.finditer(text):
+        val = m.group(2)
+        if not val.isdigit() or len(val) == 40:
+            found[m.group(1)] = None
+    return list(found)
+
+
+def _source_uses_pkgver(text: str, sources: list[str]) -> bool:
+    """Return True if any source=() entry references pkgver directly or via a derived var."""
+    if not sources:
+        return True  # don't false-positive on arch-specific source_*=() arrays
+
+    derived = {"pkgver"}
+    assignments = _ASSIGN_RE.findall(text)
+    changed = True
+    while changed:
+        changed = False
+        var_re = re.compile(
+            r"\$(?:"
+            + "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in derived)
+            + r")"
+        )
+        for var_name, rhs in assignments:
+            if var_name not in derived and var_re.search(rhs):
+                derived.add(var_name)
+                changed = True
+
+    var_re = re.compile(
+        r"\$(?:"
+        + "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in derived)
+        + r")"
+    )
+    return any(var_re.search(s) for s in sources)
 
 
 def _strip_quotes(val: str) -> str:
@@ -87,11 +132,8 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
     sources = _extract_array(text, "source")
     depends = _extract_array(text, "depends")
     makedepends = _extract_array(text, "makedepends")
-    pinned_commit_vars = [
-        m.group(1)
-        for m in _PINNED_COMMIT_RE.finditer(text)
-        if not m.group(2).isdigit() or len(m.group(2)) == 40
-    ]
+    pinned_commit_vars = _find_pinned_commit_vars(text)
+    source_uses_pkgver = _source_uses_pkgver(text, sources)
 
     return PkgInfo(
         pkg_dir=pkg_dir_path.name,
@@ -107,6 +149,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         depends=depends,
         makedepends=makedepends,
         pinned_commit_vars=pinned_commit_vars,
+        source_uses_pkgver=source_uses_pkgver,
         raw_text=text,
     )
 
