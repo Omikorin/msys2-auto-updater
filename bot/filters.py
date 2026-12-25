@@ -44,6 +44,7 @@ def filter_candidates(
     batch_prefixes = tuple(limits.get("batch_prefixes", []))
     max_patches_standalone = int(limits.get("max_patches_standalone", 2))
     max_patches_batch = int(limits.get("max_patches_batch", 1))
+    allow_git_tag_pkgver = bool(limits.get("allow_git_tag_pkgver", True))
     allow_zero_minor = bool(limits.get("allow_zero_minor_bump", False))
     allow_major_globs = list(limits.get("allow_major_globs", []))
 
@@ -70,7 +71,11 @@ def filter_candidates(
         if attempted.get(c.pkg_dir, {}).get("version") == c.new_ver:
             skip(c, "already_attempted")
             continue
-        if pkg.has_pkgver_func or pkg.has_dynamic_pkgver:
+        if pkg.has_pkgver_func and not (
+            allow_git_tag_pkgver
+            and pkg.git_tag_pinned
+            and not pkg.pinned_commit_vars
+        ):
             skip(c, "dynamic_pkgver")
             continue
         if pkg.pinned_commit_vars and c.pkg_dir not in handlers:

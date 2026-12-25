@@ -18,6 +18,7 @@ batch_size = 6
 batch_prefixes = ["mingw-w64-python-"]
 max_patches_standalone = 2
 max_patches_batch = 1
+allow_git_tag_pkgver = true
 allow_zero_minor_bump = false
 open_as_draft = true
 # packages allowed to cross a major version boundary (monthly majors / CalVer year rollovers)

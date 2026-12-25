@@ -76,7 +76,7 @@ class StandardHandler:
             )
 
         subprocess.run(
-            ["git", "clean", "-fdx", "."], check=False, cwd=pkg_dir, capture_output=True
+            ["git", "clean", "-ffdx", "."], check=False, cwd=pkg_dir, capture_output=True
         )
 
         if proc.returncode != 0:

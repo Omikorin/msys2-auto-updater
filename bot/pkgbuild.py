@@ -21,6 +21,56 @@ _NAMED_COMMIT_VAR_RE = re.compile(
 _ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.+)$", re.MULTILINE)
 
 
+def _pkgver_var_regex(text: str) -> re.Pattern[str]:
+    derived = {"pkgver"}
+    assignments = _ASSIGN_RE.findall(text)
+    changed = True
+    while changed:
+        changed = False
+        var_re = re.compile(
+            r"\$(?:"
+            + "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in derived)
+            + r")"
+        )
+        for var_name, rhs in assignments:
+            if var_name not in derived and var_re.search(rhs):
+                derived.add(var_name)
+                changed = True
+
+    return re.compile(
+        r"\$(?:"
+        + "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in derived)
+        + r")"
+    )
+
+
+def _source_uses_pkgver(text: str, sources: list[str]) -> bool:
+    if not sources:
+        return True
+    var_re = _pkgver_var_regex(text)
+    return any(var_re.search(s) for s in sources)
+
+
+def _is_tag_pinned_git_release(text: str, sources: list[str]) -> bool:
+    """True when every git+ source is pinned to a #tag= derived from pkgver."""
+    git_urls = [
+        raw.split("::", 1)[-1]
+        for raw in sources
+        if raw.split("::", 1)[-1].startswith("git+")
+    ]
+    if not git_urls:
+        return False
+
+    var_re = _pkgver_var_regex(text)
+    for url in git_urls:
+        if "#tag=" not in url:
+            return False
+        tag_part = url.split("#tag=", 1)[1].split("?", 1)[0]
+        if not var_re.search(tag_part):
+            return False
+    return True
+
+
 def _find_pinned_commit_vars(text: str) -> list[str]:
     found: dict[str, None] = {}
     for m in _FULL_SHA_VAR_RE.finditer(text):
@@ -134,6 +184,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
     makedepends = _extract_array(text, "makedepends")
     pinned_commit_vars = _find_pinned_commit_vars(text)
     source_uses_pkgver = _source_uses_pkgver(text, sources)
+    git_tag_pinned=_is_tag_pinned_git_release(text, sources)
 
     return PkgInfo(
         pkg_dir=pkg_dir_path.name,
@@ -150,6 +201,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         makedepends=makedepends,
         pinned_commit_vars=pinned_commit_vars,
         source_uses_pkgver=source_uses_pkgver,
+        git_tag_pinned=git_tag_pinned,
         raw_text=text,
     )
 

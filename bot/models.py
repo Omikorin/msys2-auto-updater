@@ -20,6 +20,7 @@ class PkgInfo:
     makedepends: list[str] = field(default_factory=list)
     pinned_commit_vars: list[str] = field(default_factory=list)
     source_uses_pkgver: bool = True
+    git_tag_pinned: bool = False
     raw_text: str = ""
 
     @property
