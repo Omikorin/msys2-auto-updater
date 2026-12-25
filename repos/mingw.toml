@@ -139,7 +139,6 @@ globs = [
   "mingw-w64-gcc*",
   "mingw-w64-gdal",
   "mingw-w64-krita",
-  "mingw-w64-llvm*",
   "mingw-w64-nodejs*",
   "mingw-w64-onnx*",
   "mingw-w64-python",
