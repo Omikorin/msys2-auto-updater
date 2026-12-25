@@ -177,3 +177,4 @@ globs = [
 "mingw-w64-python-trustme" = "missing release on PyPI; Arch is updated"
 "mingw-w64-libbluray" = "missing release in archive; Arch is updated"
 "mingw-w64-libsixel" = "tarball needs a check"
+"mingw-w64-json-c" = "bad versioning probably"
