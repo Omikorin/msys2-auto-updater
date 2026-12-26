@@ -10,6 +10,24 @@
     "status": "failed",
     "version": "1.17.1"
   },
+  "mingw-w64-cross-clang-headers": {
+    "at": "2026-12-26T02:36:29.097693+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Running makepkg as root is not allowed as it can cause permanent,\ncatastrophic damage to your system.\n==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "mingw-w64-cross-headers": {
+    "at": "2026-12-26T02:36:29.097693+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Running makepkg as root is not allowed as it can cause permanent,\ncatastrophic damage to your system.\n==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "msys2-w32api-headers": {
+    "at": "2026-12-26T02:36:29.097693+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Running makepkg as root is not allowed as it can cause permanent,\ncatastrophic damage to your system.\n==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
   "python-markdown": {
     "at": "2026-12-25T04:16:28.526865+00:00",
     "status": "opened",
