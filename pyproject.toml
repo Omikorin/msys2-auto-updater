@@ -95,5 +95,5 @@ missing-type-argument = "error"
 possibly-unresolved-reference = "warn"
 
 [tool.uv]
-required-version = ">=0.14.0"
+required-version = ">=0.13.0"
 exclude-newer = "7 days"
