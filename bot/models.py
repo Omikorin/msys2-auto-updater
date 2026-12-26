@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 
 @dataclass
@@ -43,6 +44,7 @@ class Candidate:
     notes: list[str] = field(default_factory=list)
     is_rebuild: bool = False
     rebuild_for: str = ""
+    meta: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -65,6 +67,7 @@ class PRPlan:
     required_pairs: dict[str, set[str]] = field(default_factory=dict)
     handler: str | None = None
     primary: str | None = None
+    handler_cfg: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
