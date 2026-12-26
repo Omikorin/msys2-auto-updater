@@ -1,0 +1,224 @@
+# =============================================================================
+# Qt 6 - 42 packages (16 spine + 26 leaves)
+# Heavy builds stay standalone: base, declarative, quick3d, tools, multimedia,
+# 3d, doc, pdf, webengine
+# Excluded from wave scan: *-static, *-git
+# =============================================================================
+
+# Uncomment if not already handled globally in repos/mingw.toml or filters.py
+# [ignore]
+# globs = ["mingw-w64-qt6-*-git"]
+
+# -----------------------------------------------------------------------------
+# Spine groups (lockstep; heavy nodes are ungrouped standalone PRs)
+# -----------------------------------------------------------------------------
+
+# Wave 1 (all non-leaves needed before declarative or positioning)
+[groups.qt6-w1]
+mode = "lockstep"
+members = [
+  "mingw-w64-qt6-shadertools",
+  "mingw-w64-qt6-svg",
+  "mingw-w64-qt6-serialport",
+  "mingw-w64-qt6-languageserver",
+]
+
+# Wave 3 - Tools/Web branch (kept separate from qt6-quicktimeline so a failure
+# here doesn't stall quick3d -> multimedia)
+[groups.qt6-w3-deps]
+mode = "lockstep"
+members = [
+  "mingw-w64-qt6-activeqt",
+  "mingw-w64-qt6-websockets",
+  "mingw-w64-qt6-positioning",
+  "mingw-w64-qt6-connectivity",
+]
+
+# Wave 4 - Web helpers (only needed by qt6-webengine)
+[groups.qt6-w4-net]
+mode = "lockstep"
+members = [
+  "mingw-w64-qt6-httpserver",
+  "mingw-w64-qt6-webchannel",
+]
+
+# -----------------------------------------------------------------------------
+# Leaf groups (soft mode so one lagging or broken leaf won't block the others)
+# Standalone leaves (not in any group): qt6-3d, qt6-doc, qt6-pdf,
+# qt6-translations, qt6-webengine
+# -----------------------------------------------------------------------------
+
+[groups.qt6-leaves-base]
+mode = "soft"
+members = [
+  "mingw-w64-qt6-imageformats",
+  "mingw-w64-qt6-mqtt",
+  "mingw-w64-qt6-networkauth",
+  "mingw-w64-qt6-tasktree",
+  "mingw-w64-qt6-serialbus",
+]
+
+[groups.qt6-leaves-qml]
+mode = "soft"
+members = [
+  "mingw-w64-qt6-5compat",
+  "mingw-w64-qt6-canvaspainter",
+  "mingw-w64-qt6-lottie",
+  "mingw-w64-qt6-scxml",
+]
+
+[groups.qt6-leaves-decl-misc]
+mode = "soft"
+members = [
+  "mingw-w64-qt6-grpc",
+  "mingw-w64-qt6-sensors",
+  "mingw-w64-qt6-webview",
+]
+
+[groups.qt6-leaves-net]
+mode = "soft"
+members = [
+  "mingw-w64-qt6-location",
+  "mingw-w64-qt6-remoteobjects",
+]
+
+[groups.qt6-leaves-quick3d]
+mode = "soft"
+members = [
+  "mingw-w64-qt6-graphs",
+  "mingw-w64-qt6-quick3dphysics",
+  "mingw-w64-qt6-quickeffectmaker",
+]
+
+[groups.qt6-leaves-multimedia]
+mode = "soft"
+members = [
+  "mingw-w64-qt6-charts",
+  "mingw-w64-qt6-datavis3d",
+  "mingw-w64-qt6-speech",
+  "mingw-w64-qt6-virtualkeyboard",
+]
+
+# -----------------------------------------------------------------------------
+# Wave gating
+# Uncomment wait_for_repo = true once supported by bot/planner.py
+# -----------------------------------------------------------------------------
+
+# Wave 1 waits for qt6-base
+[[constraints]]
+packages = [
+  "mingw-w64-qt6-shadertools",
+  "mingw-w64-qt6-svg",
+  "mingw-w64-qt6-serialport",
+  "mingw-w64-qt6-languageserver",
+]
+not_ahead_of = "mingw-w64-qt6-base"
+# wait_for_repo = true
+
+# Wave 2: declarative waits for Wave 1 (anchor represents all 4 lockstep pkgs)
+[[constraints]]
+packages = ["mingw-w64-qt6-declarative"]
+not_ahead_of = "mingw-w64-qt6-shadertools"
+# wait_for_repo = true
+
+# Wave 3: both branches wait for declarative (positioning's serialport/svg deps
+# are already covered by Wave 1)
+[[constraints]]
+packages = [
+  "mingw-w64-qt6-quicktimeline",
+  "mingw-w64-qt6-activeqt",
+  "mingw-w64-qt6-websockets",
+  "mingw-w64-qt6-positioning",
+  "mingw-w64-qt6-connectivity",
+]
+not_ahead_of = "mingw-w64-qt6-declarative"
+# wait_for_repo = true
+
+# Wave 4 (3D/Media branch): quick3d waits for quicktimeline
+[[constraints]]
+packages = ["mingw-w64-qt6-quick3d"]
+not_ahead_of = "mingw-w64-qt6-quicktimeline"
+# wait_for_repo = true
+
+# Wave 4 (Tools/Web branch): tools and web helpers wait for qt6-w3-deps
+[[constraints]]
+packages = ["mingw-w64-qt6-tools"]
+not_ahead_of = "mingw-w64-qt6-activeqt"
+# wait_for_repo = true
+
+[[constraints]]
+packages = [
+  "mingw-w64-qt6-httpserver",
+  "mingw-w64-qt6-webchannel",
+]
+not_ahead_of = "mingw-w64-qt6-websockets"
+# wait_for_repo = true
+
+# Wave 5: multimedia waits for quick3d
+[[constraints]]
+packages = ["mingw-w64-qt6-multimedia"]
+not_ahead_of = "mingw-w64-qt6-quick3d"
+# wait_for_repo = true
+
+# Tools/Web leaves wait for qt6-tools (plus httpserver for webengine)
+[[constraints]]
+packages = [
+  "mingw-w64-qt6-doc",
+  "mingw-w64-qt6-pdf",
+  "mingw-w64-qt6-translations",
+  "mingw-w64-qt6-webengine",
+]
+not_ahead_of = "mingw-w64-qt6-tools"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-qt6-webengine"]
+not_ahead_of = "mingw-w64-qt6-httpserver"
+# wait_for_repo = true
+
+# Net leaves actually depend on qt6-w3-deps, which isn't on multimedia's path
+[[constraints]]
+packages = [
+  "mingw-w64-qt6-location",
+  "mingw-w64-qt6-remoteobjects",
+]
+not_ahead_of = "mingw-w64-qt6-websockets"
+# wait_for_repo = true
+
+# All remaining leaves wait until qt6-multimedia finishes so CI focuses on
+# the spine first. If qt6-multimedia ever stalls, swap individual groups to
+# their minimal anchor noted below:
+#   qt6-leaves-base       -> mingw-w64-qt6-serialport
+#   qt6-leaves-qml        -> mingw-w64-qt6-declarative
+#   qt6-leaves-decl-misc  -> mingw-w64-qt6-declarative
+#   qt6-leaves-net        -> (already gated on mingw-w64-qt6-websockets above)
+#   qt6-leaves-quick3d    -> mingw-w64-qt6-quick3d
+#   qt6-leaves-multimedia -> mingw-w64-qt6-multimedia (required)
+#   qt6-3d                -> mingw-w64-qt6-multimedia (required)
+[[constraints]]
+packages = [
+  "mingw-w64-qt6-imageformats",
+  "mingw-w64-qt6-mqtt",
+  "mingw-w64-qt6-networkauth",
+  "mingw-w64-qt6-tasktree",
+  "mingw-w64-qt6-serialbus",
+  "mingw-w64-qt6-5compat",
+  "mingw-w64-qt6-canvaspainter",
+  "mingw-w64-qt6-lottie",
+  "mingw-w64-qt6-scxml",
+  "mingw-w64-qt6-grpc",
+  "mingw-w64-qt6-sensors",
+  "mingw-w64-qt6-webview",
+  "mingw-w64-qt6-location",
+  "mingw-w64-qt6-remoteobjects",
+  "mingw-w64-qt6-graphs",
+  "mingw-w64-qt6-quick3dphysics",
+  "mingw-w64-qt6-quickeffectmaker",
+  "mingw-w64-qt6-charts",
+  "mingw-w64-qt6-datavis3d",
+  "mingw-w64-qt6-speech",
+  "mingw-w64-qt6-virtualkeyboard",
+  "mingw-w64-qt6-3d",
+]
+not_ahead_of = "mingw-w64-qt6-multimedia"
+# wait_for_repo = true
