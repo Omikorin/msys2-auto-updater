@@ -1,0 +1,45 @@
+# =============================================================================
+# VulkanSceneGraph - 5 packages (2 spine + 3 leaves)
+# Independent version lines (not lockstep; no not_ahead_of constraints).
+#
+# Standalone spine packages (ungrouped):
+#   - mingw-w64-vulkanscenegraph (Wave 0 root, needed by all 4 vsg* pkgs)
+#   - mingw-w64-vsgxchange        (Wave 1 spine, needed by vsgpoints & vsgqt)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Leaf group (soft mode so one lagging or broken leaf won't block the others)
+# -----------------------------------------------------------------------------
+
+[groups.vsg-leaves]
+mode = "soft"
+members = [
+  "mingw-w64-vsgimgui",
+  "mingw-w64-vsgpoints",
+  "mingw-w64-vsgqt",
+]
+
+# -----------------------------------------------------------------------------
+# Optional ABI rebuilds (since independent version lines can't use not_ahead_of)
+# Uncomment only if CI flags broken DLL imports or API breaks after a bump.
+# -----------------------------------------------------------------------------
+
+# [[rebuilds]]
+# package = "mingw-w64-vulkanscenegraph"
+# when = "minor"
+# rebuild = [
+#   "mingw-w64-vsgxchange",
+#   "mingw-w64-vsgimgui",
+#   "mingw-w64-vsgpoints",
+#   "mingw-w64-vsgqt",
+# ]
+# reason = "vulkanscenegraph minor bumps can require downstream vsg* rebuilds"
+
+# [[rebuilds]]
+# package = "mingw-w64-vsgxchange"
+# when = "minor"
+# rebuild = [
+#   "mingw-w64-vsgpoints",
+#   "mingw-w64-vsgqt",
+# ]
+# reason = "vsgxchange minor bumps can require vsgpoints/vsgqt rebuilds"
