@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from bot import filters, github_ops, pkgbuild, planner, python_compat
-from bot.discovery import msys2_api, nvchecker_gen
+from bot.discovery import git_snapshot, msys2_api, nvchecker_gen
+from bot.handlers import git_snapshot as _git_snapshot_handler  # noqa: F401
 from bot.handlers import github_submodule as _github_submodule_handler  # noqa: F401
 from bot.handlers import rebuild as _rebuild_handler  # noqa: F401  # noqa: F401
 from bot.handlers import shared_tarball as _shared_tarball_handler  # noqa: F401
@@ -144,13 +145,17 @@ def main() -> None:
     # discovery pipeline
     candidates_by_dir: dict[str, Candidate] = {}
     providers = disc_cfg.get("providers", ["msys2_api"])
+    snapshot_members = git_snapshot.get_snapshot_members(rules)
 
     if "msys2_api" in providers:
         for c in msys2_api.discover(pkgs, repo_cfg):
-            candidates_by_dir[c.pkg_dir] = c
+            if c.pkg_dir not in snapshot_members:
+                candidates_by_dir[c.pkg_dir] = c
 
     if "nvchecker" in providers:
-        ignored_dirs = {d for d in pkgs if filters.is_ignored(d, rules)}
+        ignored_dirs = {
+            d for d in pkgs if filters.is_ignored(d, rules)
+        } | snapshot_members
         nv_cands = nvchecker_gen.discover(
             pkgs=pkgs,
             overrides_path=args.overrides,
@@ -160,6 +165,9 @@ def main() -> None:
         )
         for c in nv_cands:
             candidates_by_dir.setdefault(c.pkg_dir, c)
+
+    for c in git_snapshot.discover(pkgs, rules):
+        candidates_by_dir[c.pkg_dir] = c
 
     dir_prefix = repo_cfg.get("dir_prefix", "")
 

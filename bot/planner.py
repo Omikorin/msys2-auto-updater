@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
 
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 
 from bot import filters
 from bot.models import Candidate, PkgInfo, PRPlan, SkippedItem
@@ -31,9 +31,10 @@ def _risk_sort_key(c: Candidate) -> tuple[int, int, str]:
 def _apply_constraints(
     candidates: list[Candidate],
     rules: dict[str, Any],
+    pkgs: dict[str, PkgInfo],
     inferred_reqs: dict[str, set[str]] | None = None,
 ) -> tuple[list[Candidate], list[SkippedItem], dict[str, set[str]]]:
-    """Filter out candidates whose directional or inferred constraints are unmet.
+    """Filter out candidates whose version-ceiling, directional, or inferred constraints are unmet.
 
     Returns (remaining_candidates, newly_skipped, active_required_pairs).
     """
@@ -42,28 +43,85 @@ def _apply_constraints(
     by_dir = {c.pkg_dir: c for c in candidates}
     skipped: list[SkippedItem] = []
 
+    # version-ceiling rules (`not_ahead_of = "<ref_pkg>"`) checked against repo master
+    for rule in constraints:
+        ref_dir = rule.get("not_ahead_of")
+        if not ref_dir:
+            continue
+        targets = list(rule.get("packages", []))
+        if "package" in rule:
+            targets.append(rule["package"])
+        why = rule.get("reason", "")
+        ref_pkg = pkgs.get(ref_dir)
+
+        for pkg_dir in targets:
+            cand = by_dir.get(pkg_dir)
+            if cand is None:
+                continue
+            if ref_pkg is None:
+                detail = f"constraint_missing:{ref_dir}"
+                reason = f"{detail} ({why})" if why else detail
+                by_dir.pop(pkg_dir)
+                skipped.append(
+                    SkippedItem(
+                        cand.pkg_dir, cand.old_ver, cand.new_ver, cand.source, reason
+                    )
+                )
+                continue
+            try:
+                if Version(cand.new_ver) > Version(ref_pkg.pkgver):
+                    detail = f"ahead_of:{ref_dir}({ref_pkg.pkgver})"
+                    reason = f"{detail} ({why})" if why else detail
+                    by_dir.pop(pkg_dir)
+                    skipped.append(
+                        SkippedItem(
+                            cand.pkg_dir,
+                            cand.old_ver,
+                            cand.new_ver,
+                            cand.source,
+                            reason,
+                        )
+                    )
+            except InvalidVersion:
+                detail = f"ahead_of_unparseable:{ref_dir}({ref_pkg.pkgver})"
+                reason = f"{detail} ({why})" if why else detail
+                by_dir.pop(pkg_dir)
+                skipped.append(
+                    SkippedItem(
+                        cand.pkg_dir, cand.old_ver, cand.new_ver, cand.source, reason
+                    )
+                )
+
+    # directional `requires` + auto-inferred Python dep/revdep pairs
     while True:
         active_reqs: dict[str, set[str]] = defaultdict(set)
         to_drop: dict[str, str] = {}
 
         # manual [[constraints]] from rules.toml
         for rule in constraints:
-            pkg_dir = rule["package"]
-            cand = by_dir.get(pkg_dir)
-            if cand is None:
+            raw_reqs = rule.get("requires")
+            if not raw_reqs:
                 continue
+            reqs = [raw_reqs] if isinstance(raw_reqs, str) else list(raw_reqs)
+            targets = list(rule.get("packages", []))
+            if "package" in rule:
+                targets.append(rule["package"])
             threshold = _BUMP_RANK.get(rule.get("when", "any"), 1)
-            if _bump_rank(cand.old_ver, cand.new_ver) < threshold:
-                continue
+            why = rule.get("reason", "")
 
-            reqs = list(rule.get("requires", []))
-            missing = [r for r in reqs if r not in by_dir]
-            if missing:
-                why = rule.get("reason", "")
-                detail = f"constraint_missing:{','.join(missing)}"
-                to_drop[pkg_dir] = f"{detail} ({why})" if why else detail
-            else:
-                active_reqs[pkg_dir].update(reqs)
+            for pkg_dir in targets:
+                cand = by_dir.get(pkg_dir)
+                if cand is None or pkg_dir in to_drop:
+                    continue
+                if _bump_rank(cand.old_ver, cand.new_ver) < threshold:
+                    continue
+
+                missing = [r for r in reqs if r not in by_dir]
+                if missing:
+                    detail = f"constraint_missing:{','.join(missing)}"
+                    to_drop[pkg_dir] = f"{detail} ({why})" if why else detail
+                else:
+                    active_reqs[pkg_dir].update(reqs)
 
         # auto-inferred Python dep/revdep pairs from python_compat
         for pkg_dir, reqs in inferred.items():
@@ -163,14 +221,16 @@ def build_plans(
     batch_prefixes = list(limits.get("batch_prefixes", []))
     groups: dict[str, dict[str, Any]] = rules.get("groups", {})
 
-    # enforce directional + PyPI-inferred constraints first
+    # enforce directional, version-ceiling, and PyPI-inferred constraints first
     candidates, constraint_skipped, active_reqs = _apply_constraints(
-        candidates, rules, inferred_reqs=inferred_reqs
+        candidates, rules, pkgs=pkgs, inferred_reqs=inferred_reqs
     )
     candidates, rebuild_skipped, active_rebuilds = _resolve_rebuilds(
         candidates, rules, pkgs=pkgs, open_pr_pkgs=open_pr_pkgs
     )
     constraint_skipped.extend(rebuild_skipped)
+    constraint_blocked = {s.pkg_dir for s in constraint_skipped}
+
     by_dir = {c.pkg_dir: c for c in candidates}
     used: set[str] = set()
     plans: list[PRPlan] = []
@@ -203,6 +263,7 @@ def build_plans(
             continue
 
         target_ver = next(iter(target_vers))
+        ref_cand = next((c for c in present if c.meta), present[0])
         propagate = bool(gcfg.get("propagate_version", False))
         blocked_reason: str | None = None
         lockstep_items: list[Candidate] = []
@@ -211,7 +272,7 @@ def build_plans(
             if m in open_pr_pkgs:
                 blocked_reason = f"lockstep_open_pr:{m}"
                 break
-            if m in holds or filters.is_ignored(m, rules):
+            if m in holds or m in constraint_blocked or filters.is_ignored(m, rules):
                 blocked_reason = f"lockstep_blocked:{m}"
                 break
             if m in by_dir:
@@ -231,6 +292,7 @@ def build_plans(
                         new_ver=target_ver,
                         source=f"lockstep:{group_name}",
                         pkg=pkg,
+                        meta=dict(ref_cand.meta),
                     )
                 )
             else:
@@ -256,6 +318,7 @@ def build_plans(
                     atomic=True,
                     handler=gcfg.get("handler"),
                     primary=gcfg.get("primary"),
+                    handler_cfg=dict(gcfg),
                 )
             )
 
