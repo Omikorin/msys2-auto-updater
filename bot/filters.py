@@ -130,6 +130,29 @@ def filter_candidates(
     return kept, skipped
 
 
+def keep_newest(
+    kept: list[Candidate], skipped: list[SkippedItem]
+) -> tuple[list[Candidate], list[SkippedItem]]:
+    """Reduce the results of several providers to one entry per package.
+
+    The highest acceptable version wins. Rejected versions are only reported for
+    packages without an acceptable one, and only once per version and reason.
+    """
+    best: dict[str, Candidate] = {}
+    for c in kept:
+        cur = best.get(c.pkg_dir)
+        # only providers with PEP 440 checked versions can return the same package
+        if cur is None or Version(c.new_ver) > Version(cur.new_ver):
+            best[c.pkg_dir] = c
+
+    rejected = {
+        (s.pkg_dir, s.new_ver, s.reason): s
+        for s in reversed(skipped)
+        if s.pkg_dir not in best
+    }
+    return list(best.values()), list(reversed(rejected.values()))
+
+
 def propagate_lockstep(
     kept: list[Candidate],
     rules: dict[str, Any],
