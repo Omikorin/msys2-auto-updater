@@ -63,15 +63,18 @@ def run_updpkgsums(
         cmd = ["updpkgsums"]
         run_env = {**os.environ, **extra_env}
 
-    return subprocess.run(
-        cmd,
-        check=False,
-        cwd=pkg_dir,
-        env=run_env,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
+    try:
+        return subprocess.run(
+            cmd,
+            check=False,
+            cwd=pkg_dir,
+            env=run_env,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(cmd, 124, "", f"timed out after {timeout}s")
 
 
 def updpkgsums_error(proc: subprocess.CompletedProcess[str]) -> str | None:

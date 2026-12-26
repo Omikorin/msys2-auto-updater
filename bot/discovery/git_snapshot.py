@@ -35,9 +35,13 @@ def _read_commit_var(pkg: PkgInfo, var_name: str) -> str | None:
 
 
 def _git(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", *args], check=False, capture_output=True, text=True, timeout=timeout
-    )
+    cmd = ["git", *args]
+    try:
+        return subprocess.run(
+            cmd, check=False, capture_output=True, text=True, timeout=timeout
+        )
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(cmd, 124, "", f"timed out after {timeout}s")
 
 
 def _ls_remote_head(repo_url: str, branch: str) -> str | None:
