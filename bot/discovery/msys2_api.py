@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 API_URL = "https://packages.msys2.org/api/outofdate"
 
 
-def _extract_records(payload: Any) -> list[dict[str, Any]]:
+def _extract_records(payload: object) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         return [r for r in payload if isinstance(r, dict)]
     if isinstance(payload, dict):

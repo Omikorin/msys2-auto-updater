@@ -151,7 +151,8 @@ def _active_requirements(raw_reqs: list[str], env: dict[str, str]) -> list[Requi
             try:
                 if not req.marker.evaluate(env):
                     continue
-            except Exception:
+            except ValueError as exc:
+                log.debug("Could not evaluate marker for %s: %s", req, exc)
                 continue
         out.append(req)
     return out
@@ -300,7 +301,14 @@ def _read_pyproject_from_archive(archive: Path) -> dict[str, Any] | None:
                         fh = tf.extractfile(member)
                         if fh is not None:
                             return tomllib.loads(fh.read().decode("utf-8"))
-    except Exception as exc:
+    except (
+        OSError,
+        EOFError,
+        tarfile.TarError,
+        zipfile.BadZipFile,
+        ValueError,
+        KeyError,
+    ) as exc:
         log.warning("Could not inspect pyproject.toml in %s: %s", archive.name, exc)
     return None
 
