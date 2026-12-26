@@ -101,6 +101,13 @@ members = [
 
 ### SOFT GROUPS
 
+[groups.aio-pika]
+mode = "soft"
+members = [
+  "mingw-w64-python-aio-pika",
+  "mingw-w64-python-aiormq",
+]
+
 [groups.cube]
 mode = "soft"
 members = [
@@ -120,6 +127,20 @@ mode = "soft"
 members = [
   "mingw-w64-gftl",
   "mingw-w64-gftl-shared",
+]
+
+[groups.gtk4]
+mode = "soft"
+members = [
+  "mingw-w64-gtk4",
+  "mingw-w64-gtkmm-4.0",
+]
+
+[groups.vsg]
+mode = "soft"
+members = [
+  "mingw-w64-vulkanscenegraph",
+  "mingw-w64-vsgxchange",
 ]
 
 [groups.pylint]
@@ -175,6 +196,12 @@ members = [
 # kde framework
 # qt framework
 
+[[constraints]]
+package = "mingw-w64-python-astroid"
+when = "minor"  # "any" | "patch" | "minor" | "major" (triggers at >= this bump level)
+requires = ["mingw-w64-python-pylint"]
+reason = "pylint pins astroid minor version"
+
 [[rebuilds]]
 package = "mingw-w64-wasmtime"
 when = "major"  # "any" | "patch" | "minor" | "major"
@@ -185,12 +212,6 @@ package = "mingw-w64-wolfssl"
 when = "any"
 rebuild = ["mingw-w64-nng"]
 reason = "wolfSSL bumps libwolfssl-<N>.dll SOVERSION even on patch releases"
-
-[[constraints]]
-package = "mingw-w64-python-astroid"
-when = "minor"  # "any" | "patch" | "minor" | "major" (triggers at >= this bump level)
-requires = ["mingw-w64-python-pylint"]
-reason = "pylint pins astroid minor version"
 
 [handlers]
 [handlers.mingw-w64-open62541]
@@ -227,9 +248,9 @@ globs = [
 "mingw-w64-mdloader" = "tag 1.05 is invalid"
 "mingw-w64-libuhd" = "temporary hold"
 "mingw-w64-openimagedenoise" = "temporary hold"
-"mingw-w64-glibmm" = "glibmm locked at 2.66.10" # TODO: allow for patch releases
+"mingw-w64-glibmm" = "glibmm locked at 2.66.10"  # TODO: allow for patch releases
 "mingw-w64-glibmm-2.68" = "actually glib at 2.90.0, issue reported"
-"mingw-w64-fltk-1.3" = "version-slot package locked to 1.3.x; 1.4.x belongs in mingw-w64-fltk" # TODO: allow for patch releases
-"mingw-w64-libsoundio" = "nvchecker returned invalid pkgver 2.0.1-7 (contains hyphen)" # hyphens are used as a split for pkgver from pkgrel; TODO: use underscore instead of a hyphen, it is calculated already in the pkgbuild but in a bad way
-"mingw-w64-gtk4" = "4.25.x is an unstable GNOME odd-minor release" # TODO: handle odd-minor versions as unstable but even as stable
-"mingw-w64-gtkmm-4.0" = "4.25.x is an unstable GNOME odd-minor release" # TODO: handle odd-minor versions as unstable but even as stable
+"mingw-w64-fltk-1.3" = "version-slot package locked to 1.3.x; 1.4.x belongs in mingw-w64-fltk"  # TODO: allow for patch releases
+"mingw-w64-libsoundio" = "nvchecker returned invalid pkgver 2.0.1-7 (contains hyphen)"  # hyphens are used as a split for pkgver from pkgrel; TODO: use underscore instead of a hyphen, it is calculated already in the pkgbuild but in a bad way
+"mingw-w64-gtk4" = "4.25.x is an unstable GNOME odd-minor release"  # TODO: handle odd-minor versions as unstable but even as stable
+"mingw-w64-gtkmm-4.0" = "4.25.x is an unstable GNOME odd-minor release"  # TODO: handle odd-minor versions as unstable but even as stable
