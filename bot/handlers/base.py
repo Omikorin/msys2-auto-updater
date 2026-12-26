@@ -54,7 +54,5 @@ def get_handler(name: str) -> UpdateHandler:
 
 def get_group_handler(name: str) -> GroupHandler:
     if name not in _GROUP_REGISTRY:
-        raise KeyError(
-            f"Unknown group handler '{name}'. Registered: {sorted(_GROUP_REGISTRY)}"
-        )
+        raise KeyError(f"Unknown group handler '{name}'. Registered: {sorted(_GROUP_REGISTRY)}")
     return _GROUP_REGISTRY[name]

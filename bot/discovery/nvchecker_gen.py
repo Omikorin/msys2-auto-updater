@@ -152,9 +152,7 @@ def discover(
         gh_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
         if gh_token:
             keyfile = tmp_path / "keyfile.toml"
-            keyfile.write_text(
-                f"[keys]\ngithub = {_toml_quote(gh_token)}\n", encoding="utf-8"
-            )
+            keyfile.write_text(f"[keys]\ngithub = {_toml_quote(gh_token)}\n", encoding="utf-8")
 
         cfg_path = tmp_path / "nvchecker.toml"
         cfg_path.write_text(_render_toml(entries, keyfile), encoding="utf-8")

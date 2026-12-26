@@ -33,9 +33,7 @@ def _parse_args() -> argparse.Namespace:
     ap.add_argument("--repo", type=Path, required=True)
     ap.add_argument("--rules", type=Path, required=True)
     ap.add_argument("--state", type=Path, required=True)
-    ap.add_argument(
-        "--overrides", type=Path, default=Path("repos/nvchecker-overrides.toml")
-    )
+    ap.add_argument("--overrides", type=Path, default=Path("repos/nvchecker-overrides.toml"))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--max-prs", type=int, default=None)
     ap.add_argument(
@@ -47,9 +45,7 @@ def _parse_args() -> argparse.Namespace:
     return ap.parse_args()
 
 
-def _compute_slots(
-    upstream: str, open_prs: int, max_open: int, new_prs: int | None
-) -> int:
+def _compute_slots(upstream: str, open_prs: int, max_open: int, new_prs: int | None) -> int:
     if new_prs is not None:
         slots = max(0, new_prs)
         log.info(
@@ -66,9 +62,7 @@ def _compute_slots(
     return slots
 
 
-def _discover(
-    pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: Path
-) -> list[Candidate]:
+def _discover(pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: Path) -> list[Candidate]:
     """Run every configured provider.
 
     A package may be returned once per provider; keep_newest picks one after filtering.
@@ -79,11 +73,7 @@ def _discover(
     found: list[Candidate] = []
 
     if "msys2_api" in providers:
-        found += [
-            c
-            for c in msys2_api.discover(pkgs, rules["repo"])
-            if c.pkg_dir not in snapshot_members
-        ]
+        found += [c for c in msys2_api.discover(pkgs, rules["repo"]) if c.pkg_dir not in snapshot_members]
 
     if "nvchecker" in providers:
         ignored_dirs = {d for d in pkgs if filters.is_ignored(d, rules)}
@@ -107,9 +97,7 @@ def main() -> None:
     upstream = repo_cfg["upstream"]
 
     max_open = args.max_prs if args.max_prs is not None else int(limits["max_open_prs"])
-    open_prs = github_ops.count_my_open_prs(
-        upstream, include_drafts=bool(limits.get("count_drafts", True))
-    )
+    open_prs = github_ops.count_my_open_prs(upstream, include_drafts=bool(limits.get("count_drafts", True)))
     slots = _compute_slots(upstream, open_prs, max_open, args.new_prs)
 
     if slots == 0 and not args.dry_run:
@@ -121,17 +109,11 @@ def main() -> None:
     attempted = _load_json(args.state)
 
     candidates = _discover(pkgs, rules, args.overrides)
-    kept, skipped = filters.filter_candidates(
-        candidates, rules, attempted, open_pr_pkgs
-    )
+    kept, skipped = filters.filter_candidates(candidates, rules, attempted, open_pr_pkgs)
     kept, skipped = filters.keep_newest(kept, skipped)
-    kept, lockstep_skipped = filters.propagate_lockstep(
-        kept, rules, attempted, open_pr_pkgs, pkgs
-    )
+    kept, lockstep_skipped = filters.propagate_lockstep(kept, rules, attempted, open_pr_pkgs, pkgs)
     reported = {(s.pkg_dir, s.new_ver) for s in skipped}
-    skipped.extend(
-        s for s in lockstep_skipped if (s.pkg_dir, s.new_ver) not in reported
-    )
+    skipped.extend(s for s in lockstep_skipped if (s.pkg_dir, s.new_ver) not in reported)
     kept, py_skipped, inferred_reqs = python_compat.check_repo_python_compat(
         kept, pkgs=pkgs, dir_prefix=repo_cfg.get("dir_prefix", "")
     )

@@ -37,9 +37,7 @@ def _read_commit_var(pkg: PkgInfo, var_name: str) -> str | None:
 def _git(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str]:
     cmd = ["git", *args]
     try:
-        return subprocess.run(
-            cmd, check=False, capture_output=True, text=True, timeout=timeout
-        )
+        return subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(cmd, 124, "", f"timed out after {timeout}s")
 
@@ -73,16 +71,12 @@ def _clone_bare(repo_url: str, branch: str, bare_dir: Path) -> Path | None:
         timeout=300,
     )
     if proc.returncode != 0:
-        log.warning(
-            "git_snapshot: clone failed for %s: %s", repo_url, proc.stderr.strip()
-        )
+        log.warning("git_snapshot: clone failed for %s: %s", repo_url, proc.stderr.strip())
         return None
     return bare_dir
 
 
-def _commits_ahead(
-    bare_dir: Path, old_commit: str, head_sha: str, group: str, branch: str
-) -> int | None:
+def _commits_ahead(bare_dir: Path, old_commit: str, head_sha: str, group: str, branch: str) -> int | None:
     """Count commits between old_commit and head_sha; None if it cannot be determined."""
     repo = ("-C", str(bare_dir))
     ancestor = _git(*repo, "merge-base", "--is-ancestor", old_commit, head_sha)
@@ -106,9 +100,7 @@ def _format_describe_pkgver(
     abbrev: int | None = None,
 ) -> str | None:
     abbrev_args = [] if abbrev is None else [f"--abbrev={abbrev}"]
-    proc = _git(
-        "-C", str(bare_dir), "describe", "--long", *abbrev_args, commit, timeout=60
-    )
+    proc = _git("-C", str(bare_dir), "describe", "--long", *abbrev_args, commit, timeout=60)
     if proc.returncode != 0:
         log.warning(
             "git_snapshot: git describe failed for %s: %s",
@@ -134,11 +126,7 @@ def discover(
     rules: dict[str, Any],
 ) -> list[Candidate]:
     groups = rules.get("groups", {})
-    snapshot_groups = [
-        (gname, gcfg)
-        for gname, gcfg in groups.items()
-        if gcfg.get("handler") == "git_snapshot"
-    ]
+    snapshot_groups = [(gname, gcfg) for gname, gcfg in groups.items() if gcfg.get("handler") == "git_snapshot"]
     if not snapshot_groups:
         return []
 
@@ -158,9 +146,7 @@ def discover(
             primary_dir = gcfg.get("primary") or members[0]
             primary_pkg = pkgs.get(primary_dir)
             if primary_pkg is None:
-                log.warning(
-                    "git_snapshot: primary %s missing for group %s", primary_dir, gname
-                )
+                log.warning("git_snapshot: primary %s missing for group %s", primary_dir, gname)
                 continue
 
             branch = str(gcfg.get("branch", "master"))
@@ -170,9 +156,7 @@ def discover(
 
             old_commit = _read_commit_var(primary_pkg, commit_var)
             if not old_commit:
-                log.warning(
-                    "git_snapshot: could not find %s in %s", commit_var, primary_dir
-                )
+                log.warning("git_snapshot: could not find %s in %s", commit_var, primary_dir)
                 continue
 
             key = (repo_url, branch)
@@ -183,9 +167,7 @@ def discover(
                 continue
 
             if key not in clone_cache:
-                clone_cache[key] = _clone_bare(
-                    repo_url, branch, tmp_root / f"repo-{len(clone_cache)}.git"
-                )
+                clone_cache[key] = _clone_bare(repo_url, branch, tmp_root / f"repo-{len(clone_cache)}.git")
             bare_dir = clone_cache[key]
             if bare_dir is None:
                 continue
@@ -209,9 +191,7 @@ def discover(
                 if m_ab:
                     abbrev = len(m_ab.group(1))
 
-            new_ver = _format_describe_pkgver(
-                bare_dir, head_sha, tag_prefix=tag_prefix, abbrev=abbrev
-            )
+            new_ver = _format_describe_pkgver(bare_dir, head_sha, tag_prefix=tag_prefix, abbrev=abbrev)
             if not new_ver or new_ver == primary_pkg.pkgver:
                 continue
 

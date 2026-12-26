@@ -52,9 +52,7 @@ class Candidate:
     meta: dict[str, Any] = field(default_factory=dict)
 
     def skip(self, reason: str) -> SkippedItem:
-        return SkippedItem(
-            self.pkg_dir, self.old_ver, self.new_ver, self.source, reason
-        )
+        return SkippedItem(self.pkg_dir, self.old_ver, self.new_ver, self.source, reason)
 
 
 @dataclass

@@ -86,9 +86,7 @@ class PlanExecutor:
         # rebuilds and packages attached from outside the group use their own handler
         others = [c for c in plan.items if c.pkg_dir not in members or c.is_rebuild]
         group_plan = replace(plan, items=grouped)
-        results = get_group_handler(plan.handler).apply_plan(
-            self.repo_path, group_plan, self.extra_env
-        )
+        results = get_group_handler(plan.handler).apply_plan(self.repo_path, group_plan, self.extra_env)
         # Keep primary-first ordering from group handler, followed by the others
         plan.items = [*group_plan.items, *others]
 
@@ -142,24 +140,16 @@ class PlanExecutor:
             return str(raw["handler"]), raw
         return str(raw), None
 
-    def _drop_unpaired(
-        self, plan: PRPlan, succeeded: list[Candidate]
-    ) -> list[Candidate]:
+    def _drop_unpaired(self, plan: PRPlan, succeeded: list[Candidate]) -> list[Candidate]:
         """Revert packages whose required partner failed (without marking them failed)."""
         while True:
             ok_dirs = {c.pkg_dir for c in succeeded}
-            unpaired = [
-                c
-                for c in succeeded
-                if plan.required_pairs.get(c.pkg_dir, set()) - ok_dirs
-            ]
+            unpaired = [c for c in succeeded if plan.required_pairs.get(c.pkg_dir, set()) - ok_dirs]
             if not unpaired:
                 return succeeded
             for c in unpaired:
                 github_ops.revert_pkg(self.repo_path, c.pkg_dir)
-                self.failures.append(
-                    (c.pkg_dir, "reverted because required partner failed")
-                )
+                self.failures.append((c.pkg_dir, "reverted because required partner failed"))
             succeeded = [c for c in succeeded if c not in unpaired]
 
     def _record_failure(self, item: Candidate, res: UpdateResult) -> None:

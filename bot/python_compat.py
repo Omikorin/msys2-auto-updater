@@ -36,11 +36,7 @@ def norm_pypi(name: str) -> str:
 def _dep_to_pkg_dir(raw_dep: str, dir_prefix: str) -> str:
     clean = _DEP_OP_RE.sub("", raw_dep).strip()
     clean = _PREFIX_RE.sub("", clean)
-    return (
-        f"{dir_prefix}{clean}"
-        if dir_prefix and not clean.startswith(dir_prefix)
-        else clean
-    )
+    return f"{dir_prefix}{clean}" if dir_prefix and not clean.startswith(dir_prefix) else clean
 
 
 def _dep_to_pypi(raw_dep: str) -> str:
@@ -50,9 +46,7 @@ def _dep_to_pypi(raw_dep: str) -> str:
     return norm_pypi(clean)
 
 
-def _declared_pypi_names(
-    raw_deps: list[str], pkgs: dict[str, PkgInfo], dir_prefix: str
-) -> set[str]:
+def _declared_pypi_names(raw_deps: list[str], pkgs: dict[str, PkgInfo], dir_prefix: str) -> set[str]:
     """PyPI names covered by PKGBUILD dependencies, by package name and by purl.
 
     Both are needed because e.g. python-dateutil is `python-dateutil` on PyPI and
@@ -163,9 +157,7 @@ def _active_requirements(raw_reqs: list[str], env: dict[str, str]) -> list[Requi
     return out
 
 
-def _find_requirement(
-    info: dict[str, Any], dep_norm: str, env: dict[str, str]
-) -> Requirement | None:
+def _find_requirement(info: dict[str, Any], dep_norm: str, env: dict[str, str]) -> Requirement | None:
     """Return the first active requires_dist entry for a normalized package name."""
     for req in _active_requirements(info.get("requires_dist") or [], env):
         if norm_pypi(req.name) == dep_norm:
@@ -276,9 +268,7 @@ def check_repo_python_compat(
             rcand = by_dir.get(rpkg.pkg_dir)
             if rcand:
                 new_rinfo = cache.get_info(rpkg.pypi_name, rcand.new_ver)
-                new_pin = (
-                    _find_requirement(new_rinfo, cand_norm, env) if new_rinfo else None
-                )
+                new_pin = _find_requirement(new_rinfo, cand_norm, env) if new_rinfo else None
                 if new_pin is None or new_v in new_pin.specifier:
                     inferred_reqs[pkg_dir].add(rpkg.pkg_dir)
                     continue
@@ -299,11 +289,7 @@ def _read_pyproject_from_archive(archive: Path) -> dict[str, Any] | None:
     try:
         if name.endswith(".zip"):
             with zipfile.ZipFile(archive) as zf:
-                matches = [
-                    m
-                    for m in zf.namelist()
-                    if m.endswith("/pyproject.toml") and m.count("/") == 1
-                ]
+                matches = [m for m in zf.namelist() if m.endswith("/pyproject.toml") and m.count("/") == 1]
                 if matches:
                     return tomllib.loads(zf.read(matches[0]).decode("utf-8"))
         elif name.endswith((".tar.gz", ".tgz", ".tar.xz", ".tar.bz2")):
@@ -332,11 +318,7 @@ def verify_downloaded_sdist_pyproject(
     if _is_doc_package(pkg.pkg_dir):
         return None
 
-    archives = [
-        p
-        for p in pkg_dir.iterdir()
-        if p.is_file() and p.name.lower().endswith(_ARCHIVE_SUFFIXES)
-    ]
+    archives = [p for p in pkg_dir.iterdir() if p.is_file() and p.name.lower().endswith(_ARCHIVE_SUFFIXES)]
     if not archives:
         return None
 
@@ -354,9 +336,7 @@ def verify_downloaded_sdist_pyproject(
     pypi_idx = build_pypi_index(pkgs, dir_prefix)
 
     # check [build-system].requires only if PKGBUILD actually uses a PEP 517 frontend
-    existing_make = _declared_pypi_names(
-        [*pkg.makedepends, *pkg.depends], pkgs, dir_prefix
-    )
+    existing_make = _declared_pypi_names([*pkg.makedepends, *pkg.depends], pkgs, dir_prefix)
 
     if existing_make & _PEP517_FRONTENDS:
         build_reqs = data.get("build-system", {}).get("requires") or []

@@ -20,9 +20,7 @@ _PKGREL_LINE = re.compile(r"^(pkgrel=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILI
 
 
 def _version_line(name: str) -> re.Pattern[str]:
-    return re.compile(
-        rf"^({re.escape(name)}=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE
-    )
+    return re.compile(rf"^({re.escape(name)}=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE)
 
 
 def set_version(text: str, new_ver: str) -> str | None:
@@ -58,9 +56,7 @@ def set_commit_var(text: str, var_name: str, new_sha: str) -> tuple[str, str] | 
 
 def check_syntax(pb: Path) -> str | None:
     """Return an error message when `bash -n` rejects the PKGBUILD."""
-    proc = subprocess.run(
-        ["bash", "-n", str(pb)], check=False, capture_output=True, text=True
-    )
+    proc = subprocess.run(["bash", "-n", str(pb)], check=False, capture_output=True, text=True)
     if proc.returncode != 0:
         return f"bash -n failed: {proc.stderr.strip()}"
     return None

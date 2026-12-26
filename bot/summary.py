@@ -79,9 +79,7 @@ def _append_skipped_summary(
         )
     if omitted > 0:
         lines.append("")
-        lines.append(
-            f"_…and {omitted} more skipped packages omitted to keep the summary compact._"
-        )
+        lines.append(f"_…and {omitted} more skipped packages omitted to keep the summary compact._")
     lines.append("</details>")
 
 

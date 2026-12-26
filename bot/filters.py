@@ -67,29 +67,20 @@ def filter_candidates(
         pkg_patch_limit = group_max_patches.get(c.pkg_dir, default_max_patches)
         allow_major = any(fnmatch.fnmatch(c.pkg_dir, g) for g in allow_major_globs)
 
-        is_git_snapshot = c.pkg_dir in snapshot_members and c.source.startswith(
-            "git_snapshot:"
-        )
+        is_git_snapshot = c.pkg_dir in snapshot_members and c.source.startswith("git_snapshot:")
         if is_git_snapshot:
             if pkg.patch_count > pkg_patch_limit:
                 skip(c, f"too_many_patches:{pkg.patch_count}")
                 continue
             old_maj = re.match(r"^(\d+)\.", c.old_ver)
             new_maj = re.match(r"^(\d+)\.", c.new_ver)
-            if (
-                old_maj
-                and new_maj
-                and old_maj.group(1) != new_maj.group(1)
-                and not allow_major
-            ):
+            if old_maj and new_maj and old_maj.group(1) != new_maj.group(1) and not allow_major:
                 skip(c, "major_bump")
                 continue
             kept.append(c)
             continue
 
-        if pkg.has_pkgver_func and not (
-            allow_git_tag_pkgver and pkg.git_tag_pinned and not pkg.pinned_commit_vars
-        ):
+        if pkg.has_pkgver_func and not (allow_git_tag_pkgver and pkg.git_tag_pinned and not pkg.pinned_commit_vars):
             skip(c, "dynamic_pkgver")
             continue
         if pkg.has_dynamic_pkgver and pkg.pkgver_var is None:
@@ -130,9 +121,7 @@ def filter_candidates(
     return kept, skipped
 
 
-def keep_newest(
-    kept: list[Candidate], skipped: list[SkippedItem]
-) -> tuple[list[Candidate], list[SkippedItem]]:
+def keep_newest(kept: list[Candidate], skipped: list[SkippedItem]) -> tuple[list[Candidate], list[SkippedItem]]:
     """Reduce the results of several providers to one entry per package.
 
     The highest acceptable version wins. Rejected versions are only reported for
@@ -145,11 +134,7 @@ def keep_newest(
         if cur is None or Version(c.new_ver) > Version(cur.new_ver):
             best[c.pkg_dir] = c
 
-    rejected = {
-        (s.pkg_dir, s.new_ver, s.reason): s
-        for s in reversed(skipped)
-        if s.pkg_dir not in best
-    }
+    rejected = {(s.pkg_dir, s.new_ver, s.reason): s for s in reversed(skipped) if s.pkg_dir not in best}
     return list(best.values()), list(reversed(rejected.values()))
 
 

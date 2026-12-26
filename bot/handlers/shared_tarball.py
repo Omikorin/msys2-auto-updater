@@ -35,9 +35,7 @@ def _extract_hash_map(pkg_dir: Path) -> dict[str, str]:
 
     if not old_hashes or len(old_hashes) != len(new_hashes):
         return {}
-    return {
-        old: new for old, new in zip(old_hashes, new_hashes, strict=True) if old != new
-    }
+    return {old: new for old, new in zip(old_hashes, new_hashes, strict=True) if old != new}
 
 
 def _count_hashed_remote_sources(pkg_dir: Path) -> int:
@@ -83,9 +81,7 @@ class SharedTarballHandler:
 
             # run updpkgsums once on the primary package
             p_path = repo_path / primary.pkg_dir
-            p_res = self._standard.apply(
-                p_path, primary.old_ver, primary.new_ver, shared_env
-            )
+            p_res = self._standard.apply(p_path, primary.old_ver, primary.new_ver, shared_env)
             results[primary.pkg_dir] = p_res
             if not p_res.ok:
                 return results
@@ -95,9 +91,7 @@ class SharedTarballHandler:
             # propagate hashes to siblings; fall back to cached SRCDEST updpkgsums if needed
             for item in siblings:
                 s_path = repo_path / item.pkg_dir
-                results[item.pkg_dir] = self._update_sibling(
-                    s_path, item, hash_map, shared_env
-                )
+                results[item.pkg_dir] = self._update_sibling(s_path, item, hash_map, shared_env)
 
         return results
 
@@ -125,13 +119,9 @@ class SharedTarballHandler:
                 pb.write_text(new_text, encoding="utf-8")
                 err = bump_pkgbuild_version(pb, item.new_ver)
                 if err is None:
-                    return UpdateResult(
-                        True, "reused primary tarball hash (skipped download)"
-                    )
+                    return UpdateResult(True, "reused primary tarball hash (skipped download)")
                 # leave the PKGBUILD untouched if the version bump failed
-                subprocess.run(
-                    ["git", "checkout", "--", "PKGBUILD"], check=False, cwd=pkg_dir
-                )
+                subprocess.run(["git", "checkout", "--", "PKGBUILD"], check=False, cwd=pkg_dir)
                 return UpdateResult(False, err)
 
         # fallback: sibling has extra remote sources or a different old hash.

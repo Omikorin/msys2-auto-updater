@@ -84,11 +84,7 @@ def commit_pkg(
     rebuild_for: str = "",
 ) -> None:
     short = short_name(pkg_dir)
-    msg = (
-        f"{short}: rebuild for {rebuild_for}"
-        if is_rebuild
-        else f"{short}: update to {new_ver}"
-    )
+    msg = f"{short}: rebuild for {rebuild_for}" if is_rebuild else f"{short}: update to {new_ver}"
     _run(["git", "add", pkg_dir], cwd=repo_path)
     _run(["git", "commit", "-m", msg], cwd=repo_path)
 
@@ -96,9 +92,7 @@ def commit_pkg(
 def _free_branch_name(repo_path: Path, branch: str) -> str:
     """Return branch, or branch-2, branch-3, ... if the fork already has it."""
     out = _run(["git", "ls-remote", "--heads", "fork", f"{branch}*"], cwd=repo_path)
-    taken = {
-        line.split("\t", 1)[1].removeprefix("refs/heads/") for line in out.splitlines()
-    }
+    taken = {line.split("\t", 1)[1].removeprefix("refs/heads/") for line in out.splitlines()}
     name, n = branch, 2
     while name in taken:
         name, n = f"{branch}-{n}", n + 1
@@ -122,15 +116,9 @@ def push_and_open_pr(
 
     rows = []
     for c in plan.items:
-        new_col = (
-            f"rebuild (`pkgrel+1` for `{c.rebuild_for}`)"
-            if c.is_rebuild
-            else f"`{c.new_ver}`"
-        )
+        new_col = f"rebuild (`pkgrel+1` for `{c.rebuild_for}`)" if c.is_rebuild else f"`{c.new_ver}`"
         patches = c.pkg.patch_count if c.pkg else "?"
-        rows.append(
-            f"| `{c.pkg_dir}` | `{c.old_ver}` | {new_col} | {patches} | `{c.source}` |"
-        )
+        rows.append(f"| `{c.pkg_dir}` | `{c.old_ver}` | {new_col} | {patches} | `{c.source}` |")
 
     footer = (
         "_Atomic PR: all packages in this group/rebuild must be updated together (one commit per package)._"

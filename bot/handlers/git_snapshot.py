@@ -43,9 +43,7 @@ def _get_git_sha256(text: str, commit_var: str) -> str | None:
     return sums[idx]
 
 
-def _rewrite_vars(
-    text: str, new_ver: str, commit_var: str, new_commit: str
-) -> tuple[str | None, str]:
+def _rewrite_vars(text: str, new_ver: str, commit_var: str, new_commit: str) -> tuple[str | None, str]:
     versioned = set_version(text, new_ver)
     if versioned is None:
         return None, "could not locate pkgver= assignment"
@@ -92,10 +90,7 @@ class GitSnapshotHandler:
         )
         if not new_commit:
             return {
-                c.pkg_dir: UpdateResult(
-                    False, "missing target commit SHA in candidate metadata"
-                )
-                for c in plan.items
+                c.pkg_dir: UpdateResult(False, "missing target commit SHA in candidate metadata") for c in plan.items
             }
 
         # primary goes first so it computes the git archive checksum once
@@ -112,9 +107,7 @@ class GitSnapshotHandler:
         if err is not None:
             results[primary.pkg_dir] = UpdateResult(False, err)
             return results
-        results[primary.pkg_dir] = UpdateResult(
-            True, f"updated to {primary.new_ver} ({new_commit[:10]})"
-        )
+        results[primary.pkg_dir] = UpdateResult(True, f"updated to {primary.new_ver} ({new_commit[:10]})")
 
         # propagate version, commit, and git source sha256sum to siblings
         for sib in siblings:
@@ -130,9 +123,7 @@ class GitSnapshotHandler:
             if err is not None:
                 results[sib.pkg_dir] = UpdateResult(False, err)
                 return results
-            results[sib.pkg_dir] = UpdateResult(
-                True, f"updated to {sib.new_ver} ({new_commit[:10]}; {note})"
-            )
+            results[sib.pkg_dir] = UpdateResult(True, f"updated to {sib.new_ver} ({new_commit[:10]}; {note})")
 
         return results
 
@@ -197,9 +188,7 @@ class GitSnapshotHandler:
             and _HEX64_RE.match(primary_new_sum)
             and old_sum == primary_old_sum
         ):
-            replaced = _replace_sha256_in_array(
-                new_text, primary_old_sum, primary_new_sum
-            )
+            replaced = _replace_sha256_in_array(new_text, primary_old_sum, primary_new_sum)
             if replaced is not None:
                 pb.write_text(replaced, encoding="utf-8")
                 return check_syntax(pb), "reused git source sha256sum"

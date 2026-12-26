@@ -103,11 +103,7 @@ def _pkgver_var_regex(text: str, pkgver_var: str | None) -> re.Pattern[str]:
 
 def _is_tag_pinned_git_release(sources: list[str], pkgver_re: re.Pattern[str]) -> bool:
     """True when every git+ source is pinned to a #tag= derived from pkgver."""
-    git_urls = [
-        raw.split("::", 1)[-1]
-        for raw in sources
-        if raw.split("::", 1)[-1].startswith("git+")
-    ]
+    git_urls = [raw.split("::", 1)[-1] for raw in sources if raw.split("::", 1)[-1].startswith("git+")]
     if not git_urls:
         return False
 
@@ -279,11 +275,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         if not is_computed(resolved):
             pkgver = resolved
     has_pkgver_func = bool(_PKGVER_FUNC_RE.search(text))
-    patch_count = sum(
-        1
-        for p in pkg_dir_path.iterdir()
-        if p.is_file() and p.suffix in (".patch", ".diff")
-    )
+    patch_count = sum(1 for p in pkg_dir_path.iterdir() if p.is_file() and p.suffix in (".patch", ".diff"))
 
     refs = extract_array(text, "msys2_references")
     sources = extract_array(text, "source")

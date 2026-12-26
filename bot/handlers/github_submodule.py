@@ -82,9 +82,7 @@ class GitHubSubmoduleHandler:
 
             replaced = set_commit_var(text, var_name, sha)
             if replaced is None:
-                return UpdateResult(
-                    False, f"could not locate {var_name}=<hex> assignment in PKGBUILD"
-                )
+                return UpdateResult(False, f"could not locate {var_name}=<hex> assignment in PKGBUILD")
             text, old_sha = replaced
             if old_sha != sha:
                 notes.append(f"{var_name}: {old_sha[:8]} -> {sha[:8]}")

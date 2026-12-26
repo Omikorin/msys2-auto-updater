@@ -41,9 +41,7 @@ def _with_why(detail: str, rule: dict[str, Any]) -> str:
     return f"{detail} ({why})" if why else detail
 
 
-def _ceiling_violation(
-    cand: Candidate, ref_dir: str, ref_pkg: PkgInfo | None
-) -> str | None:
+def _ceiling_violation(cand: Candidate, ref_dir: str, ref_pkg: PkgInfo | None) -> str | None:
     """Return why cand may not be updated under `not_ahead_of = ref_dir`, if at all."""
     if ref_pkg is None:
         return f"constraint_missing:{ref_dir}"
@@ -272,10 +270,7 @@ class _PlanBuilder:
     # lockstep groups (atomic, same target version, never split)
     def _plan_lockstep_groups(self) -> None:
         lockstep_members = {
-            m
-            for gcfg in self.groups.values()
-            if gcfg.get("mode") == "lockstep"
-            for m in gcfg.get("members", [])
+            m for gcfg in self.groups.values() if gcfg.get("mode") == "lockstep" for m in gcfg.get("members", [])
         }
         for group_name, gcfg in self.groups.items():
             if gcfg.get("mode") != "lockstep":
@@ -336,11 +331,7 @@ class _PlanBuilder:
         for m in gcfg.get("members", []):
             if m in self.open_pr_pkgs:
                 return [], f"lockstep_open_pr:{m}"
-            if (
-                m in holds
-                or m in self.constraint_blocked
-                or filters.is_ignored(m, self.rules)
-            ):
+            if m in holds or m in self.constraint_blocked or filters.is_ignored(m, self.rules):
                 return [], f"lockstep_blocked:{m}"
             if m in self.by_dir:
                 items.append(self.by_dir[m])
@@ -362,9 +353,7 @@ class _PlanBuilder:
             if gcfg.get("mode", "soft") != "soft":
                 continue
             all_members = gcfg.get("members", [])
-            members = [
-                m for m in all_members if m in self.by_dir and m not in self.used
-            ]
+            members = [m for m in all_members if m in self.by_dir and m not in self.used]
             if len(members) < 2:
                 continue
 
@@ -409,9 +398,7 @@ class _PlanBuilder:
                 )
             )
 
-    def _rebuild_candidates(
-        self, trigger: Candidate, targets: list[str]
-    ) -> list[Candidate]:
+    def _rebuild_candidates(self, trigger: Candidate, targets: list[str]) -> list[Candidate]:
         short_trigger = short_name(trigger.pkg_dir)
         out: list[Candidate] = []
         for t in targets:
@@ -444,11 +431,7 @@ class _PlanBuilder:
             extra: list[Candidate] = []
             in_plan = {c.pkg_dir for c in plan.items}
             for item in plan.items:
-                targets = [
-                    t
-                    for t in self.active_rebuilds.get(item.pkg_dir, [])
-                    if t not in in_plan
-                ]
+                targets = [t for t in self.active_rebuilds.get(item.pkg_dir, []) if t not in in_plan]
                 if targets:
                     extra.extend(self._rebuild_candidates(item, targets))
                     in_plan.update(c.pkg_dir for c in extra)
@@ -484,11 +467,7 @@ class _PlanBuilder:
         batch_idx = 1
         for prefix in limits.get("batch_prefixes", []):
             eligible = sorted(
-                (
-                    c
-                    for c in self.by_dir.values()
-                    if c.pkg_dir not in self.used and c.pkg_dir.startswith(prefix)
-                ),
+                (c for c in self.by_dir.values() if c.pkg_dir not in self.used and c.pkg_dir.startswith(prefix)),
                 key=_risk_sort_key,
             )
             label = short_name(prefix).rstrip("-")
@@ -541,9 +520,7 @@ def build_plans(
         return [], []
 
     # enforce directional, version-ceiling, and PyPI-inferred constraints first
-    candidates, skipped, active_reqs = _apply_constraints(
-        candidates, rules, pkgs=pkgs, inferred_reqs=inferred_reqs
-    )
+    candidates, skipped, active_reqs = _apply_constraints(candidates, rules, pkgs=pkgs, inferred_reqs=inferred_reqs)
     candidates, rebuild_skipped, active_rebuilds = _resolve_rebuilds(
         candidates, rules, pkgs=pkgs, open_pr_pkgs=open_pr_pkgs
     )
