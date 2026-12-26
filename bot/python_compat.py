@@ -290,7 +290,7 @@ def _read_pyproject_from_archive(archive: Path) -> dict[str, Any] | None:
                 matches = [m for m in zf.namelist() if m.endswith("/pyproject.toml") and m.count("/") == 1]
                 if matches:
                     return tomllib.loads(zf.read(matches[0]).decode("utf-8"))
-        elif name.endswith((".tar.gz", ".tgz", ".tar.xz", ".tar.bz2")):
+        else:
             with tarfile.open(archive, "r:*") as tf:
                 for member in tf.getmembers():
                     clean = member.name.lstrip("./")
