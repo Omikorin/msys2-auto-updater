@@ -1,0 +1,43 @@
+
+# =============================================================================
+# KDE Gear (Apps) - 4 balanced batches, one heavy app per PR
+# =============================================================================
+
+# Must stay together (okular depends on libkexiv2 and kdegraphics-mobipocket)
+[groups.kde-apps-okular]
+mode = "lockstep"
+members = [
+  "mingw-w64-libkexiv2",
+  "mingw-w64-kdegraphics-mobipocket",
+  "mingw-w64-okular",
+]
+
+# kqtquickcharts + ktouch stay together; kate is the heavy build here
+[groups.kde-apps-1]
+mode = "soft"
+members = [
+  "mingw-w64-kqtquickcharts",
+  "mingw-w64-ktouch",
+  "mingw-w64-kate",
+  "mingw-w64-konsole",
+]
+
+# kdenlive is the heavy build here
+[groups.kde-apps-2]
+mode = "soft"
+members = [
+  "mingw-w64-kdenlive",
+  "mingw-w64-ark",
+  "mingw-w64-elisa",
+  "mingw-w64-kcachegrind",
+]
+
+# umbrello is the heavy build here
+[groups.kde-apps-3]
+mode = "soft"
+members = [
+  "mingw-w64-umbrello",
+  "mingw-w64-kdeconnect",
+  "mingw-w64-konversation",
+  "mingw-w64-lokalize",
+]
