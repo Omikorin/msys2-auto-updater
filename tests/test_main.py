@@ -140,6 +140,44 @@ def test_packages_that_follow_git_ignore_release_tags(
     assert "250831" not in capsys.readouterr().out
 
 
+def test_chosen_packages_override_the_bots_own_decision(
+    cli: Cli, tools: Tools, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tools.add_gh(open_prs=[{"number": i} for i in range(9)])
+    cli.write_rules(
+        hold={A: "broken"}, ignore={"globs": ["mingw-w64-*"]}, discovery={"providers": ["msys2_api", "nvchecker"]}
+    )
+    cli.state.parent.mkdir()
+    cli.state.write_text(json.dumps({A: {"version": "1.0.1", "status": "failed"}}))
+    cli.run("--packages", f"{A}, uv")
+    assert cli.checkout.fork_branches() == {"auto/mingw-a-1.0.1"}
+    assert cli.attempted == {A: "opened"}
+    out = capsys.readouterr().out
+    assert "| `uv` | `-` | `-` | `manual` | `not_in_repo` |" in out
+    assert "broken" not in out
+
+
+def test_chosen_packages_respect_an_explicit_cap(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.write_rules(discovery={"providers": ["msys2_api", "nvchecker"]})
+    cli.run("--packages", f"{A} {B}", "--max-prs", "1", "--dry-run")
+    assert "Planned PRs: **1**" in capsys.readouterr().out
+    cli.run("--packages", f"{A} {B}", "--dry-run")
+    assert "Planned PRs: **2**" in capsys.readouterr().out
+
+
+def test_partners_are_not_updated_on_their_own(cli: Cli, server: Server, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.rules.write_text(cli.rules.read_text() + f'\n[[constraints]]\npackage = "{B}"\nrequires = "{A}"\n')
+    cli.run("--packages", B, "--dry-run")
+    out = capsys.readouterr().out
+    assert "Planned PRs: **0**" in out
+    assert f"| `{B}` | `1.0.0` | `-` | `manual` | `no_update_found` |" in out
+
+    outdated = {"repo_url": "https://github.com/up/repo", "version_upstream": "1.0.1"}
+    server.json("/outofdate", [{"name": n, **outdated} for n in (A, B)])
+    cli.run("--packages", B, "--dry-run")
+    assert "`update a 1.0.1, b 1.0.1`" in capsys.readouterr().out
+
+
 def test_crashed_plan_fails_the_run_after_the_summary(
     cli: Cli, tools: Tools, capsys: pytest.CaptureFixture[str]
 ) -> None:
