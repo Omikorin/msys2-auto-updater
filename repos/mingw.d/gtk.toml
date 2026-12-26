@@ -1,0 +1,115 @@
+# =============================================================================
+# GTK / GNOME core & C++ bindings - 16 packages
+# Mixed version lines (not lockstep). Wave order after breaking the
+# glib2 <-> gobject-introspection bootstrap cycle:
+#   W0: cairomm, cairomm-1.16, {glib2, gobject-introspection}
+#   W1: gdk-pixbuf2, pango, graphene, glibmm, glibmm-2.68
+#   W2: gtk3, pangomm, pangomm-2.48
+#   W3: gtk4 (depends on gtk3, likely via gtk-update-icon-cache), gtkmm3
+#   W4: gtkmm-4.0, libadwaita
+#
+# Standalone package (ungrouped):
+#   - mingw-w64-libadwaita (Wave 4 leaf, 1.x version line separate from gtk4)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Holds (remove these from repos/mingw.toml when adding this drop-in, since
+# load_repo_config rejects duplicate [hold] keys)
+# -----------------------------------------------------------------------------
+
+[hold]
+"mingw-w64-glibmm" = "glibmm locked at 2.66.10"
+"mingw-w64-glibmm-2.68" = "actually glib at 2.90.0, issue reported"
+"mingw-w64-gtk4" = "4.25.x is an unstable GNOME odd-minor release"
+"mingw-w64-gtkmm-4.0" = "4.25.x is an unstable GNOME odd-minor release"
+
+# -----------------------------------------------------------------------------
+# Groups (all soft mode so holds or staggered patch releases do not block)
+# Remove [groups.gtk4] from repos/mingw.toml when moving it here.
+# -----------------------------------------------------------------------------
+
+# Wave 0 bootstrap cycle (bundles them into one PR when both update together)
+[groups.glib]
+mode = "soft"
+members = [
+  "mingw-w64-glib2",
+  "mingw-w64-gobject-introspection",
+]
+
+# Wave 1 C core libraries required by GTK3/GTK4/libadwaita
+[groups.gtk-core-deps]
+mode = "soft"
+members = [
+  "mingw-w64-gdk-pixbuf2",
+  "mingw-w64-pango",
+  "mingw-w64-graphene",
+]
+
+# GTK3 C++ binding stack (older ABI slot; soft so holding glibmm does not
+# block cairomm or pangomm)
+[groups.gtk3-mm]
+mode = "soft"
+members = [
+  "mingw-w64-cairomm",
+  "mingw-w64-glibmm",
+  "mingw-w64-pangomm",
+]
+
+# GTK4 C++ binding stack (modern ABI slot; soft so holding glibmm-2.68 does
+# not block cairomm-1.16 or pangomm-2.48)
+[groups.gtk4-mm]
+mode = "soft"
+members = [
+  "mingw-w64-cairomm-1.16",
+  "mingw-w64-glibmm-2.68",
+  "mingw-w64-pangomm-2.48",
+]
+
+# GTK3 + gtkmm3 (legacy 3.24.x line)
+[groups.gtk3]
+mode = "soft"
+members = [
+  "mingw-w64-gtk3",
+  "mingw-w64-gtkmm3",
+]
+
+# GTK4 + gtkmm-4.0 (4.x minor cycle; kept grouped even while 4.25.x is held)
+[groups.gtk4]
+mode = "soft"
+members = [
+  "mingw-w64-gtk4",
+  "mingw-w64-gtkmm-4.0",
+]
+
+# -----------------------------------------------------------------------------
+# Optional constraints (same minor-cycle pairs only)
+# Leave commented if you want patch-only gtkmm releases (e.g. 4.24.3 while
+# gtk4 is still 4.24.2) to land without waiting on gtk4.
+# -----------------------------------------------------------------------------
+
+# [[constraints]]
+# packages = ["mingw-w64-gtkmm-4.0"]
+# not_ahead_of = "mingw-w64-gtk4"
+# # wait_for_repo = true
+
+# [[constraints]]
+# packages = ["mingw-w64-gtkmm3"]
+# not_ahead_of = "mingw-w64-gtk3"
+# # wait_for_repo = true
+
+# -----------------------------------------------------------------------------
+# Optional rebuilds (since different version lines cannot use not_ahead_of)
+# Uncomment only if CI flags missing GIR symbols or ABI breaks after bumps.
+# -----------------------------------------------------------------------------
+
+# [[rebuilds]]
+# package = "mingw-w64-glib2"
+# when = "minor"
+# rebuild = ["mingw-w64-gobject-introspection"]
+# reason = "glib2 minor bumps can require matching gobject-introspection rebuilds"
+
+# [[rebuilds]]
+# package = "mingw-w64-gtk4"
+# when = "minor"
+# rebuild = ["mingw-w64-libadwaita"]
+# reason = "libadwaita tracks its own 1.x version line against gtk4 minor releases"
