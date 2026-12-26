@@ -10,7 +10,7 @@ from bot.models import PRPlan, short_name
 def _run(cmd: list[str], cwd: Path | None = None, check: bool = True) -> str:
     proc = subprocess.run(cmd, check=False, cwd=cwd, capture_output=True, text=True)
     if check and proc.returncode != 0:
-        raise RuntimeError(f"Command failed ({' '.join(cmd)}): {proc.stderr.strip()}")
+        raise RuntimeError(f"`{' '.join(cmd[:3])}` failed: {proc.stderr.strip()}")
     return proc.stdout.strip()
 
 

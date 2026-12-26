@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,6 +13,8 @@ from bot import github_ops
 from bot.handlers.base import get_group_handler, get_handler
 from bot.models import Candidate, PkgInfo, PRPlan, UpdateResult
 
+log = logging.getLogger(__name__)
+
 
 @dataclass
 class PlanExecutor:
@@ -18,9 +22,11 @@ class PlanExecutor:
     rules: dict[str, Any]
     pkgs: dict[str, PkgInfo]
     attempted: dict[str, Any]  # updated in place
+    save_state: Callable[[], None]
 
     opened: list[tuple[PRPlan, str]] = field(default_factory=list)
     failures: list[tuple[str, str]] = field(default_factory=list)
+    crashed: bool = False
 
     def __post_init__(self) -> None:
         repo_cfg = self.rules["repo"]
@@ -33,7 +39,14 @@ class PlanExecutor:
 
     def run(self, plans: list[PRPlan]) -> None:
         for plan in plans:
-            self._execute(plan)
+            # one broken plan must not lose the state of PRs that are already open
+            try:
+                self._execute(plan)
+            except Exception as exc:
+                log.exception("Plan %s failed", plan.branch)
+                self.crashed = True
+                self.failures.append((plan.branch, " | ".join(str(exc).splitlines())))
+            self.save_state()
 
     def _execute(self, plan: PRPlan) -> None:
         github_ops.checkout_clean_branch(self.repo_path, plan.branch)
@@ -51,8 +64,6 @@ class PlanExecutor:
                 is_rebuild=item.is_rebuild,
                 rebuild_for=item.rebuild_for,
             )
-            if not item.is_rebuild:
-                self._record(item, "opened")
 
         plan.items = succeeded
         url = github_ops.push_and_open_pr(
@@ -63,6 +74,9 @@ class PlanExecutor:
             draft=self.draft,
         )
         self.opened.append((plan, url))
+        for item in succeeded:
+            if not item.is_rebuild:
+                self._record(item, "opened")
 
     def _apply_group(self, plan: PRPlan) -> list[Candidate]:
         """Run the plan's group handler; returns the items to commit ([] = abort)."""

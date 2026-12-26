@@ -141,10 +141,15 @@ def main() -> None:
     )
     skipped.extend(plan_skipped)
 
-    executor = PlanExecutor(args.repo, rules, pkgs, attempted)
+    executor = PlanExecutor(
+        args.repo,
+        rules,
+        pkgs,
+        attempted,
+        save_state=lambda: _save_json(args.state, attempted),
+    )
     if not args.dry_run:
         executor.run(plans)
-        _save_json(args.state, attempted)
 
     write_summary(
         repo_cfg["name"],
@@ -156,6 +161,8 @@ def main() -> None:
         skipped,
         executor.failures,
     )
+    if executor.crashed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
