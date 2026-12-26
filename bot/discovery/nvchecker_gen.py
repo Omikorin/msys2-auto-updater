@@ -173,6 +173,9 @@ def discover(
             text=True,
             check=False,
         )
+    # packages that cannot be checked do not change the exit code, so this is a broken config or setup
+    if proc.returncode != 0:
+        raise RuntimeError(f"nvchecker failed with exit code {proc.returncode}: {proc.stderr.strip()}")
 
     candidates: list[Candidate] = []
     for line in proc.stdout.splitlines():
