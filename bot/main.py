@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from bot import filters, github_ops, pkgbuild, planner, python_compat
+from bot import filters, github_ops, pkgbuild, planner, python_compat, selection
 from bot.config import load_repo_config
 from bot.discovery import git_revision, git_snapshot, msys2_api, nvchecker_gen
 from bot.executor import PlanExecutor
@@ -42,6 +42,14 @@ def _parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Open up to N new PRs regardless of current open PR count or max_open_prs",
+    )
+    ap.add_argument(
+        "--packages",
+        type=selection.parse_names,
+        default=[],
+        metavar="NAME[,NAME...]",
+        help="Update only these packages, even if they are on hold, ignored or were tried before. "
+        "Names that belong to another repo are reported and skipped",
     )
     return ap.parse_args()
 
@@ -111,7 +119,11 @@ def main() -> None:
 
     max_open = args.max_prs if args.max_prs is not None else int(limits["max_open_prs"])
     open_prs = github_ops.count_my_open_prs(upstream, include_drafts=bool(limits.get("count_drafts", True)))
-    slots = _compute_slots(upstream, open_prs, max_open, args.new_prs)
+    names: list[str] = args.packages
+    new_prs = args.new_prs
+    if names and new_prs is None and args.max_prs is None:
+        new_prs = len(names)
+    slots = _compute_slots(upstream, open_prs, max_open, new_prs)
 
     if slots == 0 and not args.dry_run:
         write_summary(repo_cfg["name"], False, open_prs, 0, [], [], [], [])
@@ -120,29 +132,38 @@ def main() -> None:
     pkgs = pkgbuild.scan_repo(args.repo)
     open_pr_pkgs = github_ops.list_open_pr_packages(upstream)
     attempted = _load_json(args.state)
+    past_attempts, in_scope = attempted, pkgs
+    if names:
+        scope = selection.with_partners(names, rules, pkgs)
+        rules = selection.relax_rules(rules, names, scope, pkgs)
+        past_attempts, in_scope = {}, {name: pkgs[name] for name in sorted(scope)}
 
-    candidates = _discover(pkgs, rules, args.overrides)
-    kept, skipped = filters.filter_candidates(candidates, rules, attempted, open_pr_pkgs)
+    candidates = _discover(in_scope, rules, args.overrides)
+    kept, skipped = filters.filter_candidates(candidates, rules, past_attempts, open_pr_pkgs)
     kept, skipped = filters.keep_newest(kept, skipped)
-    kept, lockstep_skipped = filters.propagate_lockstep(kept, rules, attempted, open_pr_pkgs, pkgs)
+    kept, lockstep_skipped = filters.propagate_lockstep(kept, rules, past_attempts, open_pr_pkgs, pkgs)
     reported = {(s.pkg_dir, s.new_ver) for s in skipped}
     skipped.extend(s for s in lockstep_skipped if (s.pkg_dir, s.new_ver) not in reported)
     kept, py_skipped, inferred_reqs = python_compat.check_repo_python_compat(
         kept, pkgs=pkgs, dir_prefix=repo_cfg.get("dir_prefix", "")
     )
     skipped.extend(py_skipped)
+    skipped.extend(selection.report_missing(names, [*candidates, *kept], pkgs))
 
     # a dry run previews a full set of PRs regardless of how many are already open
-    preview_full_cap = args.dry_run and args.new_prs is None
+    plan_slots = max_open if args.dry_run and new_prs is None else slots
     plans, plan_skipped = planner.build_plans(
         kept,
         rules,
-        max_open if preview_full_cap else slots,
+        len(kept) if names else plan_slots,
         pkgs=pkgs,
         open_pr_pkgs=open_pr_pkgs,
         inferred_reqs=inferred_reqs,
     )
     skipped.extend(plan_skipped)
+    if names:
+        # a partner is only updated together with a package that was asked for
+        plans = [plan for plan in plans if any(c.pkg_dir in names for c in plan.items)][:plan_slots]
 
     executor = PlanExecutor(
         args.repo,

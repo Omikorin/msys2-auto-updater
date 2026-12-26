@@ -19,6 +19,14 @@ def is_ignored(pkg_dir: str, rules: dict[str, Any]) -> bool:
     return any(fnmatch.fnmatch(pkg_dir, g) for g in globs)
 
 
+def rule_targets(rule: dict[str, Any]) -> list[str]:
+    """Packages a [[constraints]] entry applies to."""
+    targets = list(rule.get("packages", []))
+    if "package" in rule:
+        targets.append(rule["package"])
+    return targets
+
+
 def filter_candidates(
     candidates: list[Candidate],
     rules: dict[str, Any],

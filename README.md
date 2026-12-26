@@ -63,6 +63,7 @@ Each run goes through five steps:
 │   ├── pkgbuild.py     # PKGBUILD parsing helpers
 │   ├── planner.py      # Constraints, rebuilds, grouping, and batching
 │   ├── python_compat.py# Python dependency/sdist compatibility checks
+│   ├── selection.py    # Packages chosen with --packages
 │   ├── summary.py      # GitHub Actions step summary output
 │   └── versions.py     # Version rules
 ├── repos/
@@ -174,7 +175,16 @@ After installing the package (or via `uv run`), inspect the available options wi
 msys2-auto-updater --help
 ```
 
-In CI, runs are triggered via GitHub Actions (including manual `dry_run` dispatch to preview planned PRs and skipped packages without modifying branches or opening PRs).
+To update specific packages instead of letting the bot decide, list them separated by commas or spaces. The same list can be used for both repos: names a repo does not have are reported as `not_in_repo`.
+
+```bash
+msys2-auto-updater --repo ../MINGW-packages --rules repos/mingw.toml --state state/mingw-attempted.json \
+  --packages mingw-w64-qownnotes,mingw-w64-pixi,mingw-w64-uv,uv,python-setuptools
+```
+
+Listed packages are updated even if they are on hold, ignored, already attempted, have many patches, or cross a major version, and the PR cap does not apply unless `--max-prs` or `--new-prs` is given. Lockstep members and packages from `requires` are added when they have to be updated together. Open PRs, prereleases, `[versions]`, `[[constraints]]` and Python compatibility are still checked.
+
+In CI, runs are triggered via GitHub Actions (including manual `dry_run` dispatch to preview planned PRs and skipped packages without modifying branches or opening PRs, and a `packages` input for the list above).
 
 ## Development
 

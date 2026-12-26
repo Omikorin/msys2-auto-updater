@@ -31,13 +31,6 @@ def _risk_sort_key(c: Candidate) -> tuple[bool, int, int, str]:
     return (c.source == "git_revision", patches, is_minor, c.pkg_dir)
 
 
-def _rule_targets(rule: dict[str, Any]) -> list[str]:
-    targets = list(rule.get("packages", []))
-    if "package" in rule:
-        targets.append(rule["package"])
-    return targets
-
-
 def _with_why(detail: str, rule: dict[str, Any]) -> str:
     why = rule.get("reason", "")
     return f"{detail} ({why})" if why else detail
@@ -75,7 +68,7 @@ def _apply_constraints(
         ref_dir = rule.get("not_ahead_of")
         if not ref_dir:
             continue
-        for pkg_dir in _rule_targets(rule):
+        for pkg_dir in filters.rule_targets(rule):
             cand = by_dir.get(pkg_dir)
             if cand is None:
                 continue
@@ -98,7 +91,7 @@ def _apply_constraints(
             reqs = [raw_reqs] if isinstance(raw_reqs, str) else list(raw_reqs)
             threshold = _BUMP_RANK.get(rule.get("when", "any"), 1)
 
-            for pkg_dir in _rule_targets(rule):
+            for pkg_dir in filters.rule_targets(rule):
                 cand = by_dir.get(pkg_dir)
                 if cand is None or pkg_dir in to_drop:
                     continue
