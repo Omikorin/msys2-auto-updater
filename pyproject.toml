@@ -1,0 +1,99 @@
+[project]
+name = "msys2-auto-updater"
+version = "0.1.0"
+description = "Automated PKGBUILD update bot for MSYS2 and MINGW packages"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "ISC"
+license-files = ["LICENSE"]
+authors = [{ name = "Michał Korczak" }]
+keywords = ["automation", "bot", "mingw", "mingw-w64", "msys2", "pacman", "pkgbuild"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Software Development :: Build Tools",
+  "Topic :: System :: Software Distribution",
+  "Topic :: Utilities",
+]
+dependencies = [
+  "packaging>=26.4",
+  "requests>=2.34.2"
+]
+
+[project.urls]
+Homepage = "https://github.com/Omikorin/msys2-auto-updater"
+Issues = "https://github.com/Omikorin/msys2-auto-updater/issues"
+Source = "https://github.com/Omikorin/msys2-auto-updater"
+
+[project.scripts]
+msys2-auto-updater = "bot.main:main"
+
+[dependency-groups]
+dev = [
+  # Tests
+  "pytest>=9.2.0,<10",
+  "pytest-cov>=7.1.0,<8",
+  # Linting
+  "ruff>=0.17.8,<1",
+  "ty>=1.5.0,<2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+  ".github",
+  ".python-version",
+  "prek.toml",
+  "renovate.json5",
+  "state",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["bot"]
+
+[tool.pytest]
+# Automatically show extra test info and output a terminal coverage report
+addopts = ["-v", "--cov=bot", "--cov-branch", "--cov-report=term-missing"]
+minversion = "9.0"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = [".", "tests"]
+
+[tool.ruff.lint]
+extend-select = [
+  "ANN",  # flake8 annotations
+  "B",  # flake8 bugbear
+  "PYI",  # flake8 pyi
+  "E",  # pycodestyle errors
+  "W",  # pycodestyle warnings
+  "F",  # pyflakes
+  "I",  # isort
+  "N",  # pep8 naming
+  "UP",  # pyupgrade
+  "RUF",  # ruff-specific rules
+]
+preview = true
+ignore = []
+unfixable = ["B"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ty.rules]
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+
+[tool.uv]
+required-version = ">=0.14.0"
+exclude-newer = "7 days"
