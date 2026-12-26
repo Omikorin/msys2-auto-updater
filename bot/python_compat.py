@@ -78,14 +78,25 @@ def detect_python_version(pkgs: dict[str, PkgInfo], dir_prefix: str) -> str:
     return "3.14.0"
 
 
-def _marker_env(py_full: str) -> dict[str, str]:
+def _marker_env(py_full: str, dir_prefix: str) -> dict[str, str]:
     parts = py_full.split(".")
     py_mm = ".".join(parts[:2])
-    return {
+    platform = {
         "os_name": "nt",
         "sys_platform": "win32",
         "platform_system": "Windows",
         "platform_machine": "AMD64",
+    }
+    if not dir_prefix:
+        # Python in the MSYS environment is a Cygwin build, not a native one
+        platform = {
+            "os_name": "posix",
+            "sys_platform": "cygwin",
+            "platform_system": "CYGWIN_NT-10.0",
+            "platform_machine": "x86_64",
+        }
+    return {
+        **platform,
         "python_version": py_mm,
         "python_full_version": py_full,
         "implementation_name": "cpython",
@@ -173,7 +184,7 @@ def check_repo_python_compat(
     """
     py_full = detect_python_version(pkgs, dir_prefix)
     py_ver = Version(py_full)
-    env = _marker_env(py_full)
+    env = _marker_env(py_full, dir_prefix)
     pypi_idx = build_pypi_index(pkgs, dir_prefix)
     cache = PyPICache()
 
@@ -339,7 +350,7 @@ def verify_downloaded_sdist_pyproject(
 
     py_full = detect_python_version(pkgs, dir_prefix)
     py_ver = Version(py_full)
-    env = _marker_env(py_full)
+    env = _marker_env(py_full, dir_prefix)
     pypi_idx = build_pypi_index(pkgs, dir_prefix)
 
     # check [build-system].requires only if PKGBUILD actually uses a PEP 517 frontend
