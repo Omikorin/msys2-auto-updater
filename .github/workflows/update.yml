@@ -108,7 +108,7 @@ jobs:
           python -m bot.main "${ARGS[@]}"
 
       - name: Persist attempted state
-        if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true') }}
+        if: ${{ !cancelled() && !inputs.dry_run }}
         run: |
           git add "state/${REPO_NAME}-attempted.json"
           if ! git diff --cached --quiet; then
