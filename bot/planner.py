@@ -230,6 +230,7 @@ class _PlanBuilder:
         return len(self.plans) >= self.slots
 
     def build(self) -> list[PRPlan]:
+        self._drop_orphans()
         self._plan_lockstep_groups()
         self._plan_soft_groups()
         self._plan_coupled_clusters()
@@ -242,6 +243,27 @@ class _PlanBuilder:
     def _required_pairs(self, item_dirs: set[str]) -> dict[str, set[str]]:
         return {k: set(v) for k, v in self.active_reqs.items() if k in item_dirs}
 
+    def _block(self, items: list[Candidate], reason: str) -> None:
+        """Skip candidates together with everything that requires them."""
+        for c in items:
+            del self.by_dir[c.pkg_dir]
+            self.skipped.append(c.skip(reason))
+        self._drop_orphans()
+
+    def _drop_orphans(self) -> None:
+        """Skip candidates whose required partner is no longer being updated."""
+        while True:
+            orphans = {
+                src: sorted(reqs - self.by_dir.keys())
+                for src, reqs in self.active_reqs.items()
+                if src in self.by_dir and reqs - self.by_dir.keys()
+            }
+            if not orphans:
+                return
+            for src, missing in orphans.items():
+                reason = f"required_partner_skipped:{','.join(missing)}"
+                self.skipped.append(self.by_dir.pop(src).skip(reason))
+
     def _coupled_with(self, pkg_dir: str) -> list[str]:
         """Unclaimed candidates connected to pkg_dir through active requirements."""
         pool = set(self.by_dir) - self.used
@@ -249,6 +271,12 @@ class _PlanBuilder:
 
     # lockstep groups (atomic, same target version, never split)
     def _plan_lockstep_groups(self) -> None:
+        lockstep_members = {
+            m
+            for gcfg in self.groups.values()
+            if gcfg.get("mode") == "lockstep"
+            for m in gcfg.get("members", [])
+        }
         for group_name, gcfg in self.groups.items():
             if gcfg.get("mode") != "lockstep":
                 continue
@@ -257,23 +285,36 @@ class _PlanBuilder:
             if not present:
                 continue
 
-            # every member is reserved by this group even if we end up skipping it
-            self.used.update(c.pkg_dir for c in present)
-
             items, blocked_reason = self._lockstep_items(group_name, gcfg, present)
+
+            # packages coupled to a member through a requirement join the same PR
+            coupled: set[str] = set()
+            for c in items:
+                coupled.update(self._coupled_with(c.pkg_dir))
+            coupled.difference_update(members)
+            foreign = sorted(coupled & lockstep_members)
+            if foreign:
+                blocked_reason = f"lockstep_coupled_to_other_group:{foreign[0]}"
+
             if blocked_reason:
-                self.skipped.extend(c.skip(blocked_reason) for c in present)
+                self._block(present, blocked_reason)
                 continue
+            self.used.update(c.pkg_dir for c in present)
+            self.used.update(coupled)
             if self.full or not items:
                 continue
 
             target_ver = present[0].new_ver
+            extra = [self.by_dir[m] for m in sorted(coupled)]
+            title = f"{group_name}: update {len(items)} packages to {target_ver}"
+            if extra:
+                title += f", {_version_summary(extra)}"
             self.plans.append(
                 PRPlan(
                     kind="lockstep",
                     branch=f"auto/{self.repo_name}-{group_name}-{target_ver}",
-                    title=f"{group_name}: update {len(items)} packages to {target_ver}",
-                    items=items,
+                    title=title,
+                    items=[*items, *extra],
                     atomic=True,
                     handler=gcfg.get("handler"),
                     primary=gcfg.get("primary"),
@@ -374,8 +415,13 @@ class _PlanBuilder:
         short_trigger = short_name(trigger.pkg_dir)
         out: list[Candidate] = []
         for t in targets:
+            if t in {c.pkg_dir for c in out}:
+                continue
             if t in self.by_dir and t not in self.used:
-                out.append(self.by_dir[t])
+                # updated in this PR as well, along with anything coupled to it
+                coupled = self._coupled_with(t)
+                self.used.update(coupled)
+                out.extend(self.by_dir[m] for m in coupled)
             else:
                 tpkg = self.pkgs[t]
                 out.append(
@@ -405,7 +451,7 @@ class _PlanBuilder:
                 ]
                 if targets:
                     extra.extend(self._rebuild_candidates(item, targets))
-                    in_plan.update(targets)
+                    in_plan.update(c.pkg_dir for c in extra)
                     plan.atomic = True
             plan.items.extend(extra)
 
@@ -440,7 +486,7 @@ class _PlanBuilder:
             eligible = sorted(
                 (
                     c
-                    for c in self.candidates
+                    for c in self.by_dir.values()
                     if c.pkg_dir not in self.used and c.pkg_dir.startswith(prefix)
                 ),
                 key=_risk_sort_key,
@@ -466,7 +512,7 @@ class _PlanBuilder:
     # remaining standalone packages
     def _plan_standalone(self) -> None:
         standalone = sorted(
-            (c for c in self.candidates if c.pkg_dir not in self.used),
+            (c for c in self.by_dir.values() if c.pkg_dir not in self.used),
             key=_risk_sort_key,
         )
         for c in standalone:
