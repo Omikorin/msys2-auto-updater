@@ -3,9 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import requests
-
-from bot.http import USER_AGENT
+from bot import http
 from bot.models import Candidate, PkgInfo
 
 log = logging.getLogger(__name__)
@@ -39,7 +37,7 @@ def discover(
     pkgs: dict[str, PkgInfo],
     repo_cfg: dict[str, Any],
 ) -> list[Candidate]:
-    resp = requests.get(API_URL, timeout=30, headers={"User-Agent": USER_AGENT})
+    resp = http.get(API_URL)
     resp.raise_for_status()
     records = _extract_records(resp.json())
     if not records:

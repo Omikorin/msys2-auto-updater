@@ -5,30 +5,28 @@ import re
 from pathlib import Path
 from typing import Any
 
-import requests
+import httpx2
 
+from bot import http
 from bot.handlers.base import register
 from bot.handlers.common import set_commit_var
 from bot.handlers.standard import StandardHandler
-from bot.http import USER_AGENT
 from bot.models import PkgInfo, UpdateResult
 
+API_URL = "https://api.github.com"
 _SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 
 
 def _fetch_submodule_sha(repo: str, sub_path: str, tag: str) -> tuple[str | None, str]:
-    url = f"https://api.github.com/repos/{repo}/contents/{sub_path.lstrip('/')}"
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "User-Agent": USER_AGENT,
-    }
+    url = f"{API_URL}/repos/{repo}/contents/{sub_path.lstrip('/')}"
+    headers = {"Accept": "application/vnd.github+json"}
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
     try:
-        resp = requests.get(url, params={"ref": tag}, headers=headers, timeout=20)
-    except requests.RequestException as exc:
+        resp = http.get(url, params={"ref": tag}, headers=headers, timeout=20)
+    except httpx2.HTTPError as exc:
         return None, f"GitHub API request failed for {repo}@{tag}:{sub_path}: {exc}"
 
     if resp.status_code != 200:

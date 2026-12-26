@@ -58,7 +58,7 @@ jobs:
       - name: Install Arch tooling & non-root builder user
         run: |
           pacman -Syu --noconfirm --needed \
-            pacman-contrib python python-packaging python-requests \
+            pacman-contrib python python-packaging python-httpx2 \
             nvchecker github-cli git curl
           id -u builder >/dev/null 2>&1 || useradd -m builder
           mkdir -p /work && chown builder:builder /work
