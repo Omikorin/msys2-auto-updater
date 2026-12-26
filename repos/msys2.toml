@@ -99,7 +99,6 @@ globs = [
   "gcc*",
   "git",
   "gnupg",
-  "mingw-w64-cross-*",
   "msys2-runtime*",
   "openssh",
   "openssl*",
