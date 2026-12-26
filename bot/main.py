@@ -12,6 +12,7 @@ from bot.discovery import git_snapshot, msys2_api, nvchecker_gen
 from bot.executor import PlanExecutor
 from bot.models import Candidate, PkgInfo
 from bot.summary import write_summary
+from bot.versions import get_version_rules
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("bot.main")
@@ -83,6 +84,7 @@ def _discover(pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: P
             already_found={c.pkg_dir for c in found},
             scope=disc_cfg.get("nvchecker_scope", "missing"),
             ignored_dirs=ignored_dirs | snapshot_members,
+            version_rules=get_version_rules(rules),
         )
 
     return [*found, *git_snapshot.discover(pkgs, rules)]

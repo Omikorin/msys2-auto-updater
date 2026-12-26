@@ -77,6 +77,20 @@ def test_version_guards(old: str, new: str, reason: str | None) -> None:
     assert reasons(make_candidate("foo", new, old)) == ([reason] if reason else [])
 
 
+@pytest.mark.parametrize(
+    ("rule", "old", "new", "reason"),
+    [
+        ({"series": "1.3"}, "1.3.11", "1.3.12", None),
+        ({"series": "1.3"}, "1.3.11", "1.4.5", "outside_series:1.3"),
+        ({"even_minor": True}, "4.24.2", "4.25.1", "odd_minor:4.25"),
+        ({"even_minor": True}, "4.24.2", "4.26.0", None),
+    ],
+)
+def test_version_rules(rule: dict[str, Any], old: str, new: str, reason: str | None) -> None:
+    rules = make_rules(versions={"foo": rule, "other": {"series": "9"}})
+    assert reasons(make_candidate("foo", new, old), rules=rules) == ([reason] if reason else [])
+
+
 def test_limits_relax_the_version_guards() -> None:
     rules = make_rules(limits={"allow_zero_minor_bump": True, "allow_major_globs": ["fo*"]})
     assert reasons(make_candidate("foo", "2.0"), make_candidate("bar", "0.2", "0.1"), rules=rules) == []

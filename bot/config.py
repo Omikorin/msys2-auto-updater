@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
 
 # sections every file may contain, and how they are merged
-_TABLES = ("groups", "hold")  # merged by key, duplicates are errors
+_TABLES = ("groups", "hold", "versions")  # merged by key, duplicates are errors
 _LISTS = ("constraints", "rebuilds")  # concatenated in file name order
 _MERGED = (*_TABLES, *_LISTS, "ignore")
 # settings of the whole repository, only allowed in the base file
@@ -37,6 +38,14 @@ def _check_sections(path: Path, part: dict[str, Any]) -> None:
 
     for name, group in part.get("groups", {}).items():
         _require(isinstance(group, dict), path, f"[groups.{name}] must be a table")
+
+    for name, rule in part.get("versions", {}).items():
+        valid = isinstance(rule, dict) and all(
+            (key == "series" and isinstance(value, str) and re.fullmatch(r"\d+(\.\d+)*", value))
+            or (key == "even_minor" and isinstance(value, bool))
+            for key, value in rule.items()
+        )
+        _require(valid, path, f'[versions] entry {name!r} supports only series = "1.2" and even_minor = true')
 
     ignore = part.get("ignore", {})
     unknown = sorted(ignore.keys() - {"globs"})

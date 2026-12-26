@@ -27,6 +27,7 @@ def test_sections_are_merged_in_file_name_order(tmp_path: Path) -> None:
     config = load(
         tmp_path,
         "[limits]\nbatch_size = 1\n[ignore]\nglobs = ['a', 'b']\n[hold]\nx = '1'\n[[rebuilds]]\npackage = 'base'\n",
+        c="[versions]\nx = { series = '1.3', even_minor = false }\n",
         b="[groups.b]\nmembers = ['b']\n[[constraints]]\npackage = 'b'\n[[rebuilds]]\npackage = 'b'\n",
         a="[groups.a]\nmembers = ['a']\n[[constraints]]\npackage = 'a'\n"
         "[ignore]\nglobs = ['b', 'c', 'c']\n[hold]\ny = '2'\n",
@@ -35,6 +36,7 @@ def test_sections_are_merged_in_file_name_order(tmp_path: Path) -> None:
         "limits": {"batch_size": 1},
         "ignore": {"globs": ["a", "b", "c"]},
         "hold": {"x": "1", "y": "2"},
+        "versions": {"x": {"series": "1.3", "even_minor": False}},
         "groups": {"a": {"members": ["a"]}, "b": {"members": ["b"]}},
         "constraints": [{"package": "a"}, {"package": "b"}],
         "rebuilds": [{"package": "base"}, {"package": "b"}],
@@ -60,6 +62,11 @@ def test_disabled_dropins_are_not_loaded(tmp_path: Path) -> None:
         ("rebuilds = ['x']", r"\[\[rebuilds\]\] must be an array of tables"),
         ("hold = 'x'", r"\[hold\] must be a table"),
         ("[groups]\nfoo = 1", r"\[groups\.foo\] must be a table"),
+        ("[versions]\nx = '1'", r"\[versions\] entry 'x' supports only"),
+        ("[versions]\nx = { serie = '1' }", r"\[versions\] entry 'x' supports only"),
+        ("[versions]\nx = { series = 1.3 }", r"\[versions\] entry 'x' supports only"),
+        ("[versions]\nx = { series = '1.x' }", r"\[versions\] entry 'x' supports only"),
+        ("[versions]\nx = { even_minor = 1 }", r"\[versions\] entry 'x' supports only"),
         ("[ignore]\nglob = []", r"unsupported \[ignore\] keys: \['glob'\]"),
         ("[ignore]\nglobs = 'x'", r"\[ignore\]\.globs must be a list"),
         ("not toml", r"a\.toml: "),

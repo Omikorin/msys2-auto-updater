@@ -13,14 +13,16 @@
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# Holds
+# Version rules and holds
 # -----------------------------------------------------------------------------
 
+[versions]
+"mingw-w64-glibmm" = { series = "2.66" }  # old ABI, newer ones belong in glibmm-2.68
+"mingw-w64-gtk4" = { even_minor = true }
+"mingw-w64-gtkmm-4.0" = { even_minor = true }
+
 [hold]
-"mingw-w64-glibmm" = "glibmm locked at 2.66.10"
 "mingw-w64-glibmm-2.68" = "actually glib at 2.90.0, issue reported"
-"mingw-w64-gtk4" = "4.25.x is an unstable GNOME odd-minor release"
-"mingw-w64-gtkmm-4.0" = "4.25.x is an unstable GNOME odd-minor release"
 
 # -----------------------------------------------------------------------------
 # Groups (all soft mode so holds or staggered patch releases do not block)
@@ -71,7 +73,7 @@ members = [
   "mingw-w64-gtkmm3",
 ]
 
-# GTK4 + gtkmm-4.0 (4.x minor cycle; kept grouped even while 4.25.x is held)
+# GTK4 + gtkmm-4.0 (4.x minor cycle; odd minors are skipped by [versions])
 [groups.gtk4]
 mode = "soft"
 members = [

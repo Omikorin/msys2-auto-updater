@@ -12,6 +12,7 @@ from typing import Any
 
 from bot.models import Candidate, PkgInfo, short_name
 from bot.pkgbuild import expand_variables
+from bot.versions import VersionRule
 
 log = logging.getLogger(__name__)
 
@@ -120,17 +121,24 @@ def discover(
     already_found: set[str],
     scope: str = "missing",
     ignored_dirs: set[str] | None = None,
+    version_rules: dict[str, VersionRule] | None = None,
 ) -> list[Candidate]:
+    """Ask nvchecker for new versions.
+
+    Packages with a version rule are checked in every scope, because the other
+    providers only know the newest version and not the newest allowed one.
+    """
     overrides: dict[str, dict[str, Any]] = {}
     if overrides_path and overrides_path.is_file():
         overrides = tomllib.loads(overrides_path.read_text(encoding="utf-8"))
 
     ignored = ignored_dirs or set()
+    version_rules = version_rules or {}
     entries: dict[str, dict[str, Any]] = {}
     for pkg_dir, pkg in pkgs.items():
         if pkg_dir in ignored:
             continue
-        if scope == "missing" and pkg_dir in already_found:
+        if scope == "missing" and pkg_dir in already_found and pkg_dir not in version_rules:
             continue
         if pkg_dir in overrides:
             ov = dict(overrides[pkg_dir])
@@ -140,6 +148,8 @@ def discover(
             continue
         inferred = _infer_nvchecker_entry(pkg)
         if inferred is not None:
+            if pkg_dir in version_rules and inferred.get("use_max_tag"):
+                inferred["include_regex"] = version_rules[pkg_dir].tag_regex()
             entries[pkg_dir] = inferred
 
     if not entries:
