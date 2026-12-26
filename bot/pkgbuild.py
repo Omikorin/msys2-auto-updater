@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 
-from bot.models import PkgInfo
+from bot.models import Candidate, PkgInfo
 
 _VAR_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
 _PKGVER_FUNC_RE = re.compile(r"^\s*pkgver\s*\(\s*\)", re.MULTILINE)
@@ -30,6 +31,11 @@ _EXPANSION_RE = re.compile(
     r"\$(?:([A-Za-z_]\w*)"
     r"|\{([A-Za-z_]\w*)(?:(//?)([^/}*?\[\]\\$#%]+)(?:/([^}$]*))?)?\})"
 )
+
+# ${pkgver//_/-}, used where upstream has a hyphen that pkgver must not contain
+_HYPHEN_RESTORE_RE = re.compile(r"\$\{pkgver//?_/-\}")
+_HYPHEN_SUFFIX_RE = re.compile(r"\$(?:pkgver|\{pkgver\})-\d+")
+_VALID_PKGVER_RE = re.compile(r"[^\s:/-]+")
 
 
 def read_variables(text: str) -> dict[str, str]:
@@ -61,24 +67,121 @@ def expand_variables(value: str, variables: dict[str, str]) -> str:
     return value
 
 
+def has_hyphen_restore(text: str) -> bool:
+    return bool(_HYPHEN_RESTORE_RE.search(text))
+
+
 def is_computed(value: str) -> bool:
     return any(tok in value for tok in ("$", "`", "("))
 
 
-def find_pkgver_var(pkgver: str, variables: dict[str, str]) -> str | None:
-    """Return the variable to edit when pkgver is just an alias of it.
+@dataclass(frozen=True)
+class VersionEdit:
+    """How to bring a PKGBUILD to an upstream version."""
 
-    This covers `_pkgver=1.2.3` with `pkgver=${_pkgver/-/}`, as long as the
-    substitution does not change the current version.
+    pkgver: str  # what makepkg will see
+    assignments: dict[str, str]  # variable -> new right-hand side
+
+
+def _find_version_part(expr: str, variables: dict[str, str]) -> tuple[str, int] | None:
+    """Locate the part of a computed pkgver that changes between releases.
+
+    Returns the variable to edit and where its part starts in the expression. That is
+    the last expansion in `${_pkgver//-/}`, `20${_ver}` or `${_base}.${_patch}`, or the
+    number in `${_base}.11`, which belongs to pkgver itself. Expansions at the end that
+    are empty for this release (`${_version}${_rc/-/}`) are ignored.
     """
-    m = _EXPANSION_RE.fullmatch(pkgver)
-    if not m:
+    if m := re.fullmatch(r"(.*\.)\d+", expr):
+        return "pkgver", m.end(1)
+
+    end = len(expr)
+    for m in reversed(list(_EXPANSION_RE.finditer(expr))):
+        if m.end() != end:
+            break
+        name = m.group(1) or m.group(2)
+        if name in variables and not expand_variables(m.group(0), variables):
+            end = m.start()
+            continue
+        if is_computed(variables.get(name, "$")):
+            break
+        return name, m.start()
+    return None
+
+
+def _same_shape(old: str, new: str) -> bool:
+    """True if both have the same separators, like 2025-11-05 and 2026-01-10."""
+    if re.sub(r"\d+", "0", old) != re.sub(r"\d+", "0", new):
+        return False
+    padded = any(len(n) > 1 and n.startswith("0") for n in re.findall(r"\d+", old))
+    return not padded or len(old) == len(new)
+
+
+def _derive_computed(expr: str, variables: dict[str, str], upstream: str) -> VersionEdit | None:
+    part = _find_version_part(expr, variables)
+    current = expand_variables(expr, variables)
+    if part is None or is_computed(current):
         return None
-    name = m.group(1) or m.group(2)
-    value = variables.get(name, "")
-    if not value or is_computed(value) or expand_variables(pkgver, variables) != value:
+    name, start = part
+    head = expand_variables(expr[:start], variables)
+    # a head like the century in 20${_ver} may be missing upstream
+    if not upstream.startswith(head) and not head.isdigit():
         return None
-    return name
+    value = upstream.removeprefix(head)
+
+    prefix = expr[:start] if name == "pkgver" else ""
+    old = expr[start:] if name == "pkgver" else variables[name]
+    edited = {**variables, name: prefix + value}
+    pkgver = expand_variables(edited["pkgver"] if name == "pkgver" else expr, edited)
+    # providers may report 20251105 for 2025-11-05, which would break the source URL;
+    # only a variable that is used unchanged can take a version of any shape
+    verbatim = not head and current == old and pkgver == value
+    if not verbatim and not _same_shape(old, value):
+        return None
+    return VersionEdit(pkgver, {name: prefix + value})
+
+
+def derive_version(
+    expr: str, variables: dict[str, str], upstream: str, *, restores_hyphens: bool = False
+) -> VersionEdit | None:
+    """Work out the edits for an upstream version; None if the PKGBUILD cannot express it.
+
+    `expr` is the right-hand side of pkgver=. makepkg does not allow hyphens in pkgver, so
+    a literal one gets an underscore instead, provided that the PKGBUILD turns it back.
+    """
+    if is_computed(expr):
+        edit = _derive_computed(expr, variables, upstream)
+    elif "-" not in upstream:
+        edit = VersionEdit(upstream, {"pkgver": upstream})
+    else:
+        pkgver = upstream.replace("-", "_")
+        # `_pkgver=$pkgver-7` has the suffix hardcoded
+        suffixed = [name for name, value in variables.items() if _HYPHEN_SUFFIX_RE.fullmatch(value)]
+        if any(expand_variables(variables[name], variables) == upstream for name in suffixed):
+            edit = VersionEdit(expr, {})
+        elif suffixed or restores_hyphens:
+            edit = VersionEdit(pkgver, {"pkgver": pkgver, **dict.fromkeys(suffixed, "${pkgver//_/-}")})
+        else:
+            edit = None
+    if edit is None or not _VALID_PKGVER_RE.fullmatch(edit.pkgver):
+        return None
+    return edit
+
+
+def derive_pkg_version(pkg: PkgInfo, upstream: str) -> VersionEdit | None:
+    return derive_version(pkg.pkgver_expr, pkg.variables, upstream, restores_hyphens=pkg.restores_hyphens)
+
+
+def update_candidate(pkg: PkgInfo, upstream: str, source: str) -> Candidate | None:
+    """Candidate for an upstream version, or None if the package already has it.
+
+    A version the PKGBUILD cannot express is still returned, so that the filters can
+    report why the package is skipped.
+    """
+    edit = derive_pkg_version(pkg, upstream)
+    new_ver = edit.pkgver if edit else upstream
+    if new_ver == pkg.pkgver:
+        return None
+    return Candidate(pkg.pkg_dir, pkg.pkgver, new_ver, source, pkg=pkg, upstream_ver=upstream)
 
 
 def var_ref_regex(names: Iterable[str]) -> re.Pattern[str]:
@@ -87,11 +190,9 @@ def var_ref_regex(names: Iterable[str]) -> re.Pattern[str]:
     return re.compile(rf"\$(?:{alternatives})")
 
 
-def _pkgver_var_regex(text: str, pkgver_var: str | None) -> re.Pattern[str]:
+def _pkgver_var_regex(text: str, pkgver_var: str) -> re.Pattern[str]:
     """Match references to pkgver or to any variable derived from it."""
-    derived = {"pkgver"}
-    if pkgver_var:
-        derived.add(pkgver_var)
+    derived = {"pkgver", pkgver_var}
     assignments = _ASSIGN_RE.findall(text)
     while True:
         var_re = var_ref_regex(derived)
@@ -269,7 +370,8 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
 
     variables = read_variables(text)
     has_dynamic = is_computed(pkgver)
-    pkgver_var = find_pkgver_var(pkgver, variables) if has_dynamic else None
+    pkgver_expr = pkgver
+    version_part = _find_version_part(pkgver, variables) if has_dynamic else None
     if has_dynamic:
         resolved = expand_variables(pkgver, variables)
         if not is_computed(resolved):
@@ -281,7 +383,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
     sources = extract_array(text, "source")
     depends = extract_array(text, "depends")
     makedepends = extract_array(text, "makedepends")
-    pkgver_re = _pkgver_var_regex(text, pkgver_var)
+    pkgver_re = _pkgver_var_regex(text, version_part[0] if version_part else "pkgver")
 
     return PkgInfo(
         pkg_dir=pkg_dir_path.name,
@@ -291,7 +393,8 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         patch_count=patch_count,
         has_pkgver_func=has_pkgver_func,
         has_dynamic_pkgver=has_dynamic,
-        pkgver_var=pkgver_var,
+        pkgver_expr=pkgver_expr,
+        restores_hyphens=has_hyphen_restore(text),
         msys2_references=refs,
         repo_url=urls.get("msys2_repository_url") or urls.get("url"),
         source_urls=sources,

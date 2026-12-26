@@ -29,7 +29,7 @@ Each run goes through five steps:
 
 4. **Updating and opening PRs (`bot/handlers/`, `bot/executor.py`, `bot/github_ops.py`)**
 
-   Runs the matching handler, checks `PKGBUILD` syntax with `bash -n`, updates checksums with `updpkgsums` (reusing them across siblings with the same source), inspects downloaded Python sdist metadata, cleans up leftover files with `git clean -ffdx .`, and opens the pull requests.
+   Runs the matching handler, which also edits the variable behind a computed `pkgver` (`${_pkgver//-/}`, `${_basever}.${_patchlevel}`) and writes hyphens as underscores when the `PKGBUILD` turns them back with `${pkgver//_/-}`. It then checks `PKGBUILD` syntax with `bash -n`, updates checksums with `updpkgsums` (reusing them across siblings with the same source), inspects downloaded Python sdist metadata, cleans up leftover files with `git clean -ffdx .`, and opens the pull requests.
 
 5. **State and summary (`state/`, `bot/summary.py`)**
 

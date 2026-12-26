@@ -81,7 +81,8 @@ def _discover(pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: P
         found += nvchecker_gen.discover(
             pkgs=pkgs,
             overrides_path=overrides_path,
-            already_found={c.pkg_dir for c in found},
+            # versions the PKGBUILD cannot express may just be spelled differently by nvchecker
+            already_found={c.pkg_dir for c in found if c.pkg and pkgbuild.derive_pkg_version(c.pkg, c.upstream_ver)},
             scope=disc_cfg.get("nvchecker_scope", "missing"),
             ignored_dirs=ignored_dirs | snapshot_members,
             version_rules=get_version_rules(rules),

@@ -19,7 +19,8 @@ class PkgInfo:
     patch_count: int
     has_pkgver_func: bool
     has_dynamic_pkgver: bool
-    pkgver_var: str | None = None  # variable to edit if pkgver is only an alias
+    pkgver_expr: str = ""  # right-hand side of pkgver= as written
+    restores_hyphens: bool = False  # uses ${pkgver//_/-}
     msys2_references: list[str] = field(default_factory=list)
     repo_url: str | None = None
     source_urls: list[str] = field(default_factory=list)
@@ -50,6 +51,10 @@ class Candidate:
     is_rebuild: bool = False
     rebuild_for: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
+    upstream_ver: str = ""  # as published upstream; new_ver may have to spell it differently
+
+    def __post_init__(self) -> None:
+        self.upstream_ver = self.upstream_ver or self.new_ver
 
     def skip(self, reason: str) -> SkippedItem:
         return SkippedItem(self.pkg_dir, self.old_ver, self.new_ver, self.source, reason)

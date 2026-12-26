@@ -125,7 +125,7 @@ class PlanExecutor:
         return get_handler(name).apply(
             self.repo_path / item.pkg_dir,
             item.old_ver,
-            item.new_ver,
+            item.upstream_ver,
             self.extra_env,
             pkgs=self.pkgs,
             dir_prefix=self.dir_prefix,

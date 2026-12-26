@@ -10,9 +10,8 @@ from pathlib import Path
 
 from bot.models import Candidate, PRPlan
 from bot.pkgbuild import (
-    expand_variables,
-    find_pkgver_var,
-    is_computed,
+    derive_version,
+    has_hyphen_restore,
     read_variables,
 )
 
@@ -23,23 +22,19 @@ def _version_line(name: str) -> re.Pattern[str]:
     return re.compile(rf"^({re.escape(name)}=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE)
 
 
-def set_version(text: str, new_ver: str) -> str | None:
-    """Set pkgver and reset pkgrel to 1; None when pkgver cannot be set."""
+def set_version(text: str, upstream_ver: str) -> str | None:
+    """Update to an upstream version and reset pkgrel to 1; None when that is not possible."""
     m = _version_line("pkgver").search(text)
     if not m:
         return None
-    pkgver = m.group(3)
-    target = "pkgver"
-    if is_computed(pkgver):
-        alias = find_pkgver_var(pkgver, read_variables(text))
-        if alias is None:
-            return None
-        target = alias
-
-    out = _version_line(target).sub(rf"\g<1>\g<2>{new_ver}\g<4>\g<5>", text, count=1)
-    if target != "pkgver" and expand_variables(pkgver, read_variables(out)) != new_ver:
+    edit = derive_version(m.group(3), read_variables(text), upstream_ver, restores_hyphens=has_hyphen_restore(text))
+    if edit is None:
         return None
-    return _PKGREL_LINE.sub(r"\g<1>\g<2>1\g<4>\g<5>", out, count=1)
+    for name, value in edit.assignments.items():
+        text, count = _version_line(name).subn(lambda m, value=value: f"{m[1]}{m[2]}{value}{m[4]}{m[5]}", text, count=1)
+        if not count:
+            return None
+    return _PKGREL_LINE.sub(r"\g<1>\g<2>1\g<4>\g<5>", text, count=1)
 
 
 def set_commit_var(text: str, var_name: str, new_sha: str) -> tuple[str, str] | None:

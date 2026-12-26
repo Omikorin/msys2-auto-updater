@@ -81,7 +81,7 @@ class SharedTarballHandler:
 
             # run updpkgsums once on the primary package
             p_path = repo_path / primary.pkg_dir
-            p_res = self._standard.apply(p_path, primary.old_ver, primary.new_ver, shared_env)
+            p_res = self._standard.apply(p_path, primary.old_ver, primary.upstream_ver, shared_env)
             results[primary.pkg_dir] = p_res
             if not p_res.ok:
                 return results
@@ -117,7 +117,7 @@ class SharedTarballHandler:
             # only skip updpkgsums when every remote tarball in this sibling was matched
             if matched == remote_count:
                 pb.write_text(new_text, encoding="utf-8")
-                err = bump_pkgbuild_version(pb, item.new_ver)
+                err = bump_pkgbuild_version(pb, item.upstream_ver)
                 if err is None:
                     return UpdateResult(True, "reused primary tarball hash (skipped download)")
                 # leave the PKGBUILD untouched if the version bump failed
@@ -126,7 +126,7 @@ class SharedTarballHandler:
 
         # fallback: sibling has extra remote sources or a different old hash.
         # because SRCDEST holds the primary tarball, the shared archive won't re-download.
-        return self._standard.apply(pkg_dir, item.old_ver, item.new_ver, shared_env)
+        return self._standard.apply(pkg_dir, item.old_ver, item.upstream_ver, shared_env)
 
 
 register_group(SharedTarballHandler())

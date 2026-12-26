@@ -132,4 +132,3 @@ globs = [
 "mingw-w64-mdloader" = "tag 1.05 is invalid"
 "mingw-w64-libuhd" = "temporary hold"
 "mingw-w64-openimagedenoise" = "temporary hold"
-"mingw-w64-libsoundio" = "nvchecker returned invalid pkgver 2.0.1-7 (contains hyphen)"  # hyphens are used as a split for pkgver from pkgrel; TODO: use underscore instead of a hyphen, it is calculated already in the pkgbuild but in a bad way

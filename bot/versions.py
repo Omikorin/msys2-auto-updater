@@ -5,7 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
+
+
+def parse_version(version: str) -> Version:
+    """Parse a pkgver, where 2.0.1_7 stands for the upstream version 2.0.1-7."""
+    try:
+        return Version(version)
+    except InvalidVersion:
+        return Version(version.replace("_", "-"))
 
 
 @dataclass(frozen=True)

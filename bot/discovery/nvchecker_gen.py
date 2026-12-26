@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from bot.models import Candidate, PkgInfo, short_name
-from bot.pkgbuild import expand_variables
+from bot.pkgbuild import expand_variables, update_candidate
 from bot.versions import VersionRule
 
 log = logging.getLogger(__name__)
@@ -190,18 +190,9 @@ def discover(
         if not pkg_dir or not raw_ver or pkg_dir not in pkgs:
             continue
 
-        pkg = pkgs[pkg_dir]
-        new_ver = _normalize_tag(str(raw_ver), pkg_dir)
-        if new_ver != pkg.pkgver:
-            candidates.append(
-                Candidate(
-                    pkg_dir=pkg_dir,
-                    old_ver=pkg.pkgver,
-                    new_ver=new_ver,
-                    source="nvchecker",
-                    pkg=pkg,
-                )
-            )
+        candidate = update_candidate(pkgs[pkg_dir], _normalize_tag(str(raw_ver), pkg_dir), "nvchecker")
+        if candidate:
+            candidates.append(candidate)
 
     log.info("nvchecker discovered %d candidates", len(candidates))
     return candidates
