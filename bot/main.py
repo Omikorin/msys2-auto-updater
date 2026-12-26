@@ -69,33 +69,33 @@ def _compute_slots(
 def _discover(
     pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: Path
 ) -> list[Candidate]:
-    """Run every configured provider; earlier providers win for the same package."""
+    """Run every configured provider.
+
+    A package may be returned once per provider; keep_newest picks one after filtering.
+    """
     disc_cfg = rules.get("discovery", {})
     providers = disc_cfg.get("providers", ["msys2_api"])
     snapshot_members = git_snapshot.get_snapshot_members(rules)
-    by_dir: dict[str, Candidate] = {}
+    found: list[Candidate] = []
 
     if "msys2_api" in providers:
-        for c in msys2_api.discover(pkgs, rules["repo"]):
-            if c.pkg_dir not in snapshot_members:
-                by_dir[c.pkg_dir] = c
+        found += [
+            c
+            for c in msys2_api.discover(pkgs, rules["repo"])
+            if c.pkg_dir not in snapshot_members
+        ]
 
     if "nvchecker" in providers:
         ignored_dirs = {d for d in pkgs if filters.is_ignored(d, rules)}
-        nv_cands = nvchecker_gen.discover(
+        found += nvchecker_gen.discover(
             pkgs=pkgs,
             overrides_path=overrides_path,
-            already_found=set(by_dir),
+            already_found={c.pkg_dir for c in found},
             scope=disc_cfg.get("nvchecker_scope", "missing"),
             ignored_dirs=ignored_dirs | snapshot_members,
         )
-        for c in nv_cands:
-            by_dir.setdefault(c.pkg_dir, c)
 
-    for c in git_snapshot.discover(pkgs, rules):
-        by_dir[c.pkg_dir] = c
-
-    return list(by_dir.values())
+    return [*found, *git_snapshot.discover(pkgs, rules)]
 
 
 def main() -> None:
@@ -124,6 +124,7 @@ def main() -> None:
     kept, skipped = filters.filter_candidates(
         candidates, rules, attempted, open_pr_pkgs
     )
+    kept, skipped = filters.keep_newest(kept, skipped)
     kept, lockstep_skipped = filters.propagate_lockstep(
         kept, rules, attempted, open_pr_pkgs, pkgs
     )
