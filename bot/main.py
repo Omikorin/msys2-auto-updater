@@ -21,6 +21,15 @@ from bot.handlers import standard as _standard_handler  # noqa: F401
 from bot.handlers.base import get_group_handler, get_handler
 from bot.models import Candidate, PRPlan, SkippedItem
 
+_NOISY_SKIP_BUCKETS = frozenset(
+    {
+        "already_attempted",
+        "not_newer",
+        "prerelease",
+        "non_pep440_version",
+    }
+)
+
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("bot.main")
 
@@ -34,6 +43,72 @@ def _load_json(path: Path) -> dict[str, Any]:
 def _save_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _md_cell(val: str) -> str:
+    return val.replace("|", "\\|").replace("\n", " ")
+
+
+def _append_skipped_summary(
+    lines: list[str],
+    skipped: list[SkippedItem],
+    *,
+    dry_run: bool,
+) -> None:
+    if not skipped:
+        return
+
+    counts = Counter(s.reason.split(":", 1)[0] for s in skipped)
+    lines.extend(
+        [
+            "",
+            "### Skipped Summary",
+            "",
+            "| Reason | Count |",
+            "|---|---|",
+        ]
+    )
+    for reason, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+        lines.append(f"| `{_md_cell(reason)}` | {count} |")
+
+    # keep actionable reasons (ignored, hold, ahead_of, constraint_missing,
+    # lockstep_*, pinned_commit_var, etc.) ahead of noisy buckets if truncated
+    ordered = sorted(
+        skipped,
+        key=lambda s: (
+            1 if s.reason.split(":", 1)[0] in _NOISY_SKIP_BUCKETS else 0,
+            s.reason,
+            s.pkg_dir,
+        ),
+    )
+    max_rows = 500 if dry_run else 150
+    shown = ordered[:max_rows]
+    omitted = len(ordered) - len(shown)
+
+    lines.extend(
+        [
+            "",
+            "<details>",
+            f"<summary>Skipped package details ({len(skipped)})</summary>",
+            "",  # blank line required for GitHub to render the table inside <details>
+            "| Package | Old | New | Source | Reason |",
+            "|---|---|---|---|---|",
+        ]
+    )
+    for s in shown:
+        lines.append(
+            f"| `{_md_cell(s.pkg_dir)}` "
+            f"| `{_md_cell(s.old_ver)}` "
+            f"| `{_md_cell(s.new_ver)}` "
+            f"| `{_md_cell(s.source)}` "
+            f"| `{_md_cell(s.reason)}` |"
+        )
+    if omitted > 0:
+        lines.append("")
+        lines.append(
+            f"_…and {omitted} more skipped packages omitted to keep the summary compact._"
+        )
+    lines.append("</details>")
 
 
 def _write_summary(
@@ -75,10 +150,7 @@ def _write_summary(
         lines.append("")
 
     if skipped:
-        counts = Counter(s.reason.split(":", 1)[0] for s in skipped)
-        lines += ["### Skipped Summary", "", "| Reason | Count |", "|---|---|"]
-        for reason, cnt in counts.most_common():
-            lines.append(f"| `{reason}` | {cnt} |")
+        _append_skipped_summary(lines, skipped, dry_run=dry_run)
         lines.append("")
 
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
