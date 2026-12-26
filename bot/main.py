@@ -3,11 +3,11 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import tomllib
 from pathlib import Path
 from typing import Any
 
 from bot import filters, github_ops, pkgbuild, planner, python_compat
+from bot.config import load_repo_config
 from bot.discovery import git_snapshot, msys2_api, nvchecker_gen
 from bot.executor import PlanExecutor
 from bot.models import Candidate, PkgInfo
@@ -91,7 +91,7 @@ def _discover(pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: P
 def main() -> None:
     args = _parse_args()
 
-    rules = tomllib.loads(args.rules.read_text(encoding="utf-8"))
+    rules = load_repo_config(args.rules)
     repo_cfg = rules["repo"]
     limits = rules["limits"]
     upstream = repo_cfg["upstream"]

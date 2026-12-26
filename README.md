@@ -52,6 +52,7 @@ Each run goes through five steps:
 ├── bot/
 │   ├── discovery/      # msys2_api, nvchecker_gen, git_snapshot
 │   ├── handlers/       # standard, shared_tarball, git_snapshot, github_submodule, rebuild
+│   ├── config.py       # Loads and merges repos/*.toml
 │   ├── executor.py     # Applies PR plans and runs handlers
 │   ├── filters.py      # Ignore, hold, version, patch, and VCS guards
 │   ├── github_ops.py   # GitHub PR/branch integration
@@ -63,7 +64,8 @@ Each run goes through five steps:
 │   ├── python_compat.py# Python dependency/sdist compatibility checks
 │   └── summary.py      # GitHub Actions step summary output
 ├── repos/
-│   ├── mingw.toml      # Rules and groups for MINGW-packages
+│   ├── mingw.toml      # Global settings and small groups for MINGW-packages
+│   ├── mingw.d/        # Drop-in files, one per package stack (Qt, KF6, GTK, ...)
 │   ├── msys2.toml      # Rules and groups for MSYS2-packages
 │   └── nvchecker-overrides.toml
 ├── state/
@@ -74,7 +76,7 @@ Each run goes through five steps:
 
 ## Configuration
 
-Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`:
+Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`. Rules for a larger stack of packages can be moved to a drop-in file in `repos/<repo>.d/*.toml`, see [Drop-in files](#drop-in-files).
 
 - **`[ignore]` and `[hold]`**
 
@@ -95,6 +97,18 @@ Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`:
 - **`[[rebuilds]]`**
 
   Adds a `pkgrel` rebuild for packages that depend on a library whenever that library updates.
+
+### Drop-in files
+
+Every `repos/<repo>.d/*.toml` is merged into `repos/<repo>.toml` before anything else runs, so rules can refer to packages from any other file. Rename a file to e.g. `qt5.toml.disabled` to leave it out.
+
+| Section | Behavior |
+| --- | --- |
+| `[groups.*]`, `[hold]` | Merged; the same group or package in two files is an error |
+| `[[constraints]]`, `[[rebuilds]]` | Concatenated in file name order |
+| `[ignore].globs` | Appended without duplicates |
+| `[repo]`, `[limits]`, `[discovery]`, `[handlers]` | Only allowed in the base file |
+| Anything else | Error, to catch typos like `[[constraint]]` |
 
 ### Examples
 
