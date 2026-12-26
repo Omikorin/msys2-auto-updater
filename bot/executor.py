@@ -81,16 +81,19 @@ class PlanExecutor:
     def _apply_group(self, plan: PRPlan) -> list[Candidate]:
         """Run the plan's group handler; returns the items to commit ([] = abort)."""
         assert plan.handler is not None
-        rebuilds = [c for c in plan.items if c.is_rebuild]
-        group_plan = replace(plan, items=[c for c in plan.items if not c.is_rebuild])
+        members = set(plan.handler_cfg.get("members", []))
+        grouped = [c for c in plan.items if c.pkg_dir in members and not c.is_rebuild]
+        # rebuilds and packages attached from outside the group use their own handler
+        others = [c for c in plan.items if c.pkg_dir not in members or c.is_rebuild]
+        group_plan = replace(plan, items=grouped)
         results = get_group_handler(plan.handler).apply_plan(
             self.repo_path, group_plan, self.extra_env
         )
-        # Keep primary-first ordering from group handler, followed by rebuilds
-        plan.items = [*group_plan.items, *rebuilds]
+        # Keep primary-first ordering from group handler, followed by the others
+        plan.items = [*group_plan.items, *others]
 
         if all(r.ok for r in results.values()):
-            for item in rebuilds:
+            for item in others:
                 results[item.pkg_dir] = self._apply_one(item)
 
         succeeded: list[Candidate] = []
