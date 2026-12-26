@@ -4,6 +4,11 @@
     "status": "opened",
     "version": "1.2.2"
   },
+  "mingw-w64-arke": {
+    "at": "2026-12-26T13:19:44.604623+00:00",
+    "status": "opened",
+    "version": "0.15.1"
+  },
   "mingw-w64-arturo": {
     "at": "2026-12-25T04:36:22.414550+00:00",
     "status": "opened",
@@ -171,9 +176,9 @@
     "version": "10.0.9"
   },
   "mingw-w64-koboldcpp": {
-    "at": "2026-12-25T22:52:32.532914+00:00",
+    "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
-    "version": "1.127"
+    "version": "1.127.1"
   },
   "mingw-w64-libbluray": {
     "at": "2026-12-25T01:25:55.865412+00:00",
@@ -383,6 +388,11 @@
     "status": "opened",
     "version": "4.5.0"
   },
+  "mingw-w64-python-dotenv": {
+    "at": "2026-12-26T13:19:44.604623+00:00",
+    "status": "opened",
+    "version": "1.2.5"
+  },
   "mingw-w64-python-hypothesis": {
     "at": "2026-12-25T03:25:40.791743+00:00",
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/h/hypothesis/hypothesis-6.179.0.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
@@ -426,9 +436,9 @@
     "version": "1.9.16"
   },
   "mingw-w64-python-regex": {
-    "at": "2026-12-25T00:15:39.553552+00:00",
+    "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
-    "version": "2026.12.23"
+    "version": "2026.12.25"
   },
   "mingw-w64-python-rpds-py": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -455,6 +465,11 @@
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
     "version": "2.9.0.20261223"
+  },
+  "mingw-w64-python-types-pyyaml": {
+    "at": "2026-12-26T13:19:44.604623+00:00",
+    "status": "opened",
+    "version": "6.0.12.20261226"
   },
   "mingw-w64-python-xpra": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -529,9 +544,9 @@
     "version": "3.3.2"
   },
   "mingw-w64-tombi": {
-    "at": "2026-12-25T01:57:25.027566+00:00",
+    "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
-    "version": "1.12.4"
+    "version": "1.12.7"
   },
   "mingw-w64-tomlplusplus": {
     "at": "2026-12-25T05:04:24.094951+00:00",
