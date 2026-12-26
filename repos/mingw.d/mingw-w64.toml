@@ -1,0 +1,18 @@
+[groups.mingw-w64]
+mode = "lockstep"
+handler = "git_snapshot"
+primary = "mingw-w64-headers"
+propagate_version = true
+repo_url = "https://github.com/mingw-w64/mingw-w64.git"  # upstream: https://git.code.sf.net/p/mingw-w64/mingw-w64
+branch = "master"
+min_commits = 30
+commit_var = "_commit"
+max_patches = 15
+members = [
+  "mingw-w64-headers",
+  "mingw-w64-crt",
+  "mingw-w64-winpthreads",
+  "mingw-w64-winstorecompat",
+  "mingw-w64-libmangle",
+  "mingw-w64-tools",
+]

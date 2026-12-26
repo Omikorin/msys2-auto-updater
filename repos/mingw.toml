@@ -33,47 +33,7 @@ providers = ["msys2_api", "nvchecker"]
 # "all"     = run nvchecker on every non-ignored package
 nvchecker_scope = "missing"
 
-### LOCKSTEP GROUPS
-
-[groups.llvm]
-mode = "lockstep"
-# if at least one member is discovered at a new version, synthesize the same
-# target version for any remaining members still on an older version.
-handler = "shared_tarball"
-primary = "mingw-w64-llvm"
-propagate_version = true
-max_patches = 10
-members = [
-  "mingw-w64-llvm",
-  "mingw-w64-flang",
-  "mingw-w64-libc++",
-  "mingw-w64-libclc",
-  "mingw-w64-lldb",
-  "mingw-w64-llvm-openmp",
-  "mingw-w64-mlir",
-  "mingw-w64-polly",
-]
-
-[groups.mingw-w64]
-mode = "lockstep"
-handler = "git_snapshot"
-primary = "mingw-w64-headers"
-propagate_version = true
-repo_url = "https://github.com/mingw-w64/mingw-w64.git"  # upstream: https://git.code.sf.net/p/mingw-w64/mingw-w64
-branch = "master"
-min_commits = 30
-commit_var = "_commit"
-max_patches = 15
-members = [
-  "mingw-w64-headers",
-  "mingw-w64-crt",
-  "mingw-w64-winpthreads",
-  "mingw-w64-winstorecompat",
-  "mingw-w64-libmangle",
-  "mingw-w64-tools",
-]
-
-### SOFT GROUPS
+### GROUPS
 
 [groups.cube]
 mode = "soft"
@@ -87,20 +47,6 @@ mode = "soft"
 members = [
   "mingw-w64-gftl",
   "mingw-w64-gftl-shared",
-]
-
-[groups.gtk4]
-mode = "soft"
-members = [
-  "mingw-w64-gtk4",
-  "mingw-w64-gtkmm-4.0",
-]
-
-[groups.vsg]
-mode = "soft"
-members = [
-  "mingw-w64-vulkanscenegraph",
-  "mingw-w64-vsgxchange",
 ]
 
 [groups.protobuf]

@@ -1,0 +1,18 @@
+[groups.llvm]
+mode = "lockstep"
+# if at least one member is discovered at a new version, synthesize the same
+# target version for any remaining members still on an older version.
+handler = "shared_tarball"
+primary = "mingw-w64-llvm"
+propagate_version = true
+max_patches = 10
+members = [
+  "mingw-w64-llvm",
+  "mingw-w64-flang",
+  "mingw-w64-libc++",
+  "mingw-w64-libclc",
+  "mingw-w64-lldb",
+  "mingw-w64-llvm-openmp",
+  "mingw-w64-mlir",
+  "mingw-w64-polly",
+]
