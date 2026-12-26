@@ -93,6 +93,18 @@ def commit_pkg(
     _run(["git", "commit", "-m", msg], cwd=repo_path)
 
 
+def _free_branch_name(repo_path: Path, branch: str) -> str:
+    """Return branch, or branch-2, branch-3, ... if the fork already has it."""
+    out = _run(["git", "ls-remote", "--heads", "fork", f"{branch}*"], cwd=repo_path)
+    taken = {
+        line.split("\t", 1)[1].removeprefix("refs/heads/") for line in out.splitlines()
+    }
+    name, n = branch, 2
+    while name in taken:
+        name, n = f"{branch}-{n}", n + 1
+    return name
+
+
 def push_and_open_pr(
     repo_path: Path,
     upstream: str,
@@ -101,8 +113,10 @@ def push_and_open_pr(
     draft: bool,
 ) -> str:
     fork_owner = fork.split("/", 1)[0]
+    # an existing branch may back an open PR, so never overwrite it
+    plan.branch = _free_branch_name(repo_path, plan.branch)
     _run(
-        ["git", "push", "--force-with-lease", "fork", f"HEAD:refs/heads/{plan.branch}"],
+        ["git", "push", "fork", f"HEAD:refs/heads/{plan.branch}"],
         cwd=repo_path,
     )
 
