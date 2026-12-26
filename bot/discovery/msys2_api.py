@@ -5,6 +5,7 @@ from typing import Any
 
 from bot import http
 from bot.models import Candidate, PkgInfo
+from bot.pkgbuild import update_candidate
 
 log = logging.getLogger(__name__)
 API_URL = "https://packages.msys2.org/api/outofdate"
@@ -73,19 +74,9 @@ def discover(
             continue
 
         # always compare against actual master PKGBUILD version, not cached version_git
-        clean_new = str(new_ver).strip()
-        if clean_new == pkg.pkgver:
-            continue
-
-        candidates.append(
-            Candidate(
-                pkg_dir=pkg_dir,
-                old_ver=pkg.pkgver,
-                new_ver=clean_new,
-                source="msys2_api",
-                pkg=pkg,
-            )
-        )
+        candidate = update_candidate(pkg, str(new_ver).strip(), "msys2_api")
+        if candidate:
+            candidates.append(candidate)
 
     log.info("msys2_api discovered %d candidates", len(candidates))
     return candidates

@@ -109,18 +109,80 @@ def test_parse_ignores_directories_without_a_version(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "pkgver", "var"),
+    ("text", "pkgver"),
     [
-        ("_ver=1.2\npkgver=${_ver}", "1.2", "_ver"),
-        ("_ver=1.2\npkgver=${_ver/-/}", "1.2", "_ver"),
-        ("_base=1\n_ver=$_base.2\npkgver=$_ver", "1.2", None),
-        ("pkgver=$_unknown", "$_unknown", None),
-        ("_a=1\npkgver=$_a.5", "1.5", None),
+        ("_ver=1.2\npkgver=${_ver/-/}", "1.2"),
+        ("_base=1\n_ver=$_base.2\npkgver=$_ver", "1.2"),
+        ("pkgver=$_unknown", "$_unknown"),
+        ("_a=1\npkgver=$_a.5", "1.5"),
     ],
 )
-def test_parse_resolves_computed_versions(tmp_path: Path, text: str, pkgver: str, var: str | None) -> None:
+def test_parse_resolves_computed_versions(tmp_path: Path, text: str, pkgver: str) -> None:
     pkg = write_pkg(tmp_path, "foo", text)
-    assert (pkg.pkgver, pkg.has_dynamic_pkgver, pkg.pkgver_var) == (pkgver, True, var)
+    assert (pkg.pkgver, pkg.has_dynamic_pkgver) == (pkgver, True)
+
+
+def test_parse_follows_the_variable_behind_a_computed_version(tmp_path: Path) -> None:
+    text = "_ver=2025-11-05\npkgver=${_ver//-/}\nsource=(https://x/$_ver.tar.gz)\n"
+    assert write_pkg(tmp_path, "foo", text).source_uses_pkgver
+
+
+# (assignments, upstream version, resulting pkgver, edits); taken from real packages
+@pytest.mark.parametrize(
+    ("text", "upstream", "pkgver", "edits"),
+    [
+        ("pkgver=1.0", "1.1", "1.1", {"pkgver": "1.1"}),
+        ("_v=4.2.2\npkgver=${_v}", "4.3", "4.3", {"_v": "4.3"}),
+        ("_v=6.10.1\npkgver=${_v/-/}", "6.11.0", "6.11.0", {"_v": "6.11.0"}),
+        ("_v=2025-11-05\npkgver=${_v//-/}", "2026-01-10", "20260110", {"_v": "2026-01-10"}),
+        ("_v=1.53.0-1\npkgver=${_v/-/.}", "1.54.0-0", "1.54.0.0", {"_v": "1.54.0-0"}),
+        ("_v=26.0.0\npkgver=20${_v}", "26.1.0", "2026.1.0", {"_v": "26.1.0"}),
+        ("_v=26.0.0\npkgver=20${_v}", "2026.1.0", "2026.1.0", {"_v": "26.1.0"}),
+        ("_b=9.2\n_p=1571\npkgver=${_b}.${_p}", "9.2.1600", "9.2.1600", {"_p": "1600"}),
+        ("_b=8.3\n_p=006\npkgver=${_b}.${_p}", "8.3.007", "8.3.007", {"_p": "007"}),
+        ("_b=7.1.2\n_r=-39\npkgver=${_b}${_r//-/.}", "7.1.2-40", "7.1.2.40", {"_r": "-40"}),
+        ("_b=3.2\npkgver=${_b}.11", "3.2.12", "3.2.12", {"pkgver": "${_b}.12"}),
+        ("_v=23.1.8\n_rc=\npkgver=${_v}${_rc/-/}", "24.1.0", "24.1.0", {"_v": "24.1.0"}),
+        # hyphens
+        ("pkgver=1.8.7_r2\nx=${pkgver//_/-}", "1.8.7-r3", "1.8.7_r3", {"pkgver": "1.8.7_r3"}),
+        ("pkgver=2.0\n_v=$pkgver-7", "2.0-7", "2.0", {}),
+        ("pkgver=2.0\n_v=${pkgver}-7", "2.1-1", "2.1_1", {"pkgver": "2.1_1", "_v": "${pkgver//_/-}"}),
+    ],
+)
+def test_derive_version(tmp_path: Path, text: str, upstream: str, pkgver: str, edits: dict[str, str]) -> None:
+    pkg = write_pkg(tmp_path, "foo", text)
+    assert pkgbuild.derive_pkg_version(pkg, upstream) == pkgbuild.VersionEdit(pkgver, edits)
+
+
+@pytest.mark.parametrize(
+    ("text", "upstream"),
+    [
+        ("_v=2025-11-05\npkgver=${_v//-/}", "20260110"),  # the hyphens of the tag are unknown
+        ("_b=9.2\n_p=1571\npkgver=${_b}.${_p}", "9.3.1"),  # not only the last part changed
+        ("_b=8.3\n_p=006\npkgver=${_b}.${_p}", "8.3.7"),  # padding is unknown
+        ("_v=26.0.0\npkgver=20${_v}", "27.1"),
+        ("_v=1.0\npkgver=${_v}", "1.1-2"),  # would put a hyphen into pkgver
+        ("_b=1\n_v=$_b.2\npkgver=$_v", "1.3"),
+        ("_b=1\npkgver=${_b}rc", "2rc"),
+        ("pkgver=$_unknown", "1.0"),
+        ("pkgver=${_unknown}.1", "1.2"),
+        ("pkgver=1.0", "1.0-2"),  # the source URL could not restore the hyphen
+        ("pkgver=1.0", "1:2.0"),
+    ],
+)
+def test_derive_version_refuses_to_guess(tmp_path: Path, text: str, upstream: str) -> None:
+    assert pkgbuild.derive_pkg_version(write_pkg(tmp_path, "foo", text), upstream) is None
+
+
+def test_update_candidate(tmp_path: Path) -> None:
+    pkg = write_pkg(tmp_path, "foo", "_v=1.0-1\npkgver=${_v//-/_}")
+    assert pkgbuild.update_candidate(pkg, "1.0-1", "x") is None
+    cand = pkgbuild.update_candidate(pkg, "1.0-2", "x")
+    assert cand is not None
+    assert (cand.old_ver, cand.new_ver, cand.upstream_ver, cand.source) == ("1.0_1", "1.0_2", "1.0-2", "x")
+    unsupported = pkgbuild.update_candidate(pkg, "1.0.2", "x")
+    assert unsupported is not None
+    assert unsupported.new_ver == "1.0.2"
 
 
 @pytest.mark.parametrize(

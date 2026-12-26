@@ -41,8 +41,8 @@ def test_ignored_held_open_and_attempted() -> None:
         ({"has_pkgver_func": True}, "dynamic_pkgver"),
         ({"has_pkgver_func": True, "git_tag_pinned": True}, None),
         ({"has_pkgver_func": True, "git_tag_pinned": True, "pinned_commit_vars": ["_c"]}, "dynamic_pkgver"),
-        ({"has_dynamic_pkgver": True}, "computed_pkgver"),
-        ({"has_dynamic_pkgver": True, "pkgver_var": "_v"}, None),
+        ({"has_dynamic_pkgver": True, "pkgver_expr": "$(x)"}, "computed_pkgver"),
+        ({"has_dynamic_pkgver": True, "pkgver_expr": "$_v", "variables": {"_v": "1.0.0"}}, None),
         ({"pinned_commit_vars": ["_a", "_b"]}, "pinned_commit_var:_a,_b"),
         ({"source_uses_pkgver": False}, "source_ignores_pkgver"),
         ({"patch_count": 2}, None),
@@ -52,6 +52,13 @@ def test_ignored_held_open_and_attempted() -> None:
 def test_pkgbuild_guards(fields: dict[str, Any], reason: str | None) -> None:
     cand = make_candidate("foo", pkg=make_pkg("foo", **fields))
     assert reasons(cand) == ([reason] if reason else [])
+
+
+def test_versions_with_restored_hyphens_are_compared_as_post_releases() -> None:
+    pkg = make_pkg("foo", "1.0_9", restores_hyphens=True)
+    for new, expected in (("1.0_10", []), ("1.0_8", ["not_newer"])):
+        cand = make_candidate("foo", new, "1.0_9", pkg=pkg, upstream_ver=new.replace("_", "-"))
+        assert reasons(cand) == expected
 
 
 def test_configured_handler_allows_pinned_commits() -> None:
@@ -71,6 +78,8 @@ def test_configured_handler_allows_pinned_commits() -> None:
         ("0.1", "0.2", "zero_minor_bump"),
         ("0.1.1", "0.1.2", None),
         ("1.0", "1.1", None),
+        ("1.0", "1.0-2", "hyphenated_version:1.0-2"),
+        ("1.0", "1.1-rc1", "prerelease"),
     ],
 )
 def test_version_guards(old: str, new: str, reason: str | None) -> None:

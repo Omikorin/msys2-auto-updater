@@ -46,7 +46,9 @@ def test_unknown_handlers_are_reported() -> None:
         ("pkgver=1.0\npkgrel=3\n", "pkgver=2.0\npkgrel=1\n"),
         ("pkgver='1.0' # x\npkgrel=\"3\"\n", "pkgver='2.0' # x\npkgrel=\"1\"\n"),
         ("_v=1.0\npkgver=${_v}\npkgrel=3\n", "_v=2.0\npkgver=${_v}\npkgrel=1\n"),
-        ("_a=1\npkgver=$_a.0\n", None),
+        ("_a=2\npkgver=$_a.1\npkgrel=3\n", "_a=2\npkgver=$_a.0\npkgrel=1\n"),
+        ("_a=1\npkgver=$_a.1\n", None),
+        ("_v=1.0\nexport pkgver=1.0\npkgver=$(cat x)\n", None),
         ("pkgname=x\n", None),
     ],
 )
@@ -54,8 +56,13 @@ def test_set_version(text: str, expected: str | None) -> None:
     assert common.set_version(text, "2.0") == expected
 
 
-def test_set_version_rejects_versions_the_alias_would_change() -> None:
-    assert common.set_version("_v=1.0\npkgver=${_v/-/}\n", "2.0-1") is None
+def test_set_version_restores_hyphens_in_other_variables() -> None:
+    text = "pkgver=2.0.1\n_pkgver=$pkgver-7 # tag\npkgrel=2\n"
+    assert common.set_version(text, "2.0.1-8") == "pkgver=2.0.1_8\n_pkgver=${pkgver//_/-} # tag\npkgrel=1\n"
+
+
+def test_set_version_gives_up_on_values_it_cannot_replace() -> None:
+    assert common.set_version("_v='1.0 2'\npkgver=${_v}\n", "2.0") is None
 
 
 def test_set_commit_var() -> None:

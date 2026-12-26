@@ -4,11 +4,12 @@ import fnmatch
 import re
 from typing import Any
 
-from packaging.version import InvalidVersion, Version
+from packaging.version import InvalidVersion
 
 from bot.discovery.git_snapshot import get_snapshot_members
 from bot.models import Candidate, PkgInfo, SkippedItem
-from bot.versions import get_version_rules
+from bot.pkgbuild import derive_pkg_version, update_candidate
+from bot.versions import get_version_rules, parse_version
 
 
 def is_ignored(pkg_dir: str, rules: dict[str, Any]) -> bool:
@@ -85,7 +86,8 @@ def filter_candidates(
         if pkg.has_pkgver_func and not (allow_git_tag_pkgver and pkg.git_tag_pinned and not pkg.pinned_commit_vars):
             skip(c, "dynamic_pkgver")
             continue
-        if pkg.has_dynamic_pkgver and pkg.pkgver_var is None:
+        can_express = derive_pkg_version(pkg, c.upstream_ver) is not None
+        if pkg.has_dynamic_pkgver and not can_express:
             skip(c, "computed_pkgver")
             continue
         if pkg.pinned_commit_vars and c.pkg_dir not in handlers:
@@ -96,14 +98,17 @@ def filter_candidates(
             continue
 
         try:
-            v_old = Version(c.old_ver)
-            v_new = Version(c.new_ver)
+            v_old = parse_version(c.old_ver)
+            v_new = parse_version(c.new_ver)
         except InvalidVersion:
             skip(c, "non_pep440_version")
             continue
 
         if v_new.is_prerelease or v_new.is_devrelease:
             skip(c, "prerelease")
+            continue
+        if not can_express:
+            skip(c, f"hyphenated_version:{c.upstream_ver}")
             continue
         version_rule = version_rules.get(c.pkg_dir)
         violation = version_rule.violation(v_new) if version_rule else None
@@ -138,7 +143,7 @@ def keep_newest(kept: list[Candidate], skipped: list[SkippedItem]) -> tuple[list
     for c in kept:
         cur = best.get(c.pkg_dir)
         # only providers with PEP 440 checked versions can return the same package
-        if cur is None or Version(c.new_ver) > Version(cur.new_ver):
+        if cur is None or parse_version(c.new_ver) > parse_version(cur.new_ver):
             best[c.pkg_dir] = c
 
     rejected = {(s.pkg_dir, s.new_ver, s.reason): s for s in reversed(skipped) if s.pkg_dir not in best}
@@ -168,23 +173,17 @@ def propagate_lockstep(
         ):
             continue
         members = gcfg.get("members", [])
-        targets = {by_dir[m].new_ver for m in members if m in by_dir}
+        targets = {by_dir[m].new_ver: by_dir[m].upstream_ver for m in members if m in by_dir}
         if len(targets) != 1:
             continue
-        target_ver = targets.pop()
+        [target_ver] = targets.values()
         for m in members:
             pkg = pkgs.get(m)
-            if m in by_dir or pkg is None or pkg.pkgver == target_ver:
+            if m in by_dir or pkg is None:
                 continue
-            missing.append(
-                Candidate(
-                    pkg_dir=m,
-                    old_ver=pkg.pkgver,
-                    new_ver=target_ver,
-                    source=f"lockstep:{group_name}",
-                    pkg=pkg,
-                )
-            )
+            candidate = update_candidate(pkg, target_ver, f"lockstep:{group_name}")
+            if candidate:
+                missing.append(candidate)
 
     added, skipped = filter_candidates(missing, rules, attempted, open_pr_pkgs)
     return [*kept, *added], skipped

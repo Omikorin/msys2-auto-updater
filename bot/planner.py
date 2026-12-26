@@ -5,16 +5,17 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from packaging.version import InvalidVersion, Version
+from packaging.version import InvalidVersion
 
 from bot import filters
 from bot.models import Candidate, PkgInfo, PRPlan, SkippedItem, short_name
+from bot.versions import parse_version
 
 _BUMP_RANK = {"any": 1, "patch": 1, "minor": 2, "major": 3}
 
 
 def _bump_rank(old_ver: str, new_ver: str) -> int:
-    v_old, v_new = Version(old_ver), Version(new_ver)
+    v_old, v_new = parse_version(old_ver), parse_version(new_ver)
     if v_new.major != v_old.major:
         return 3
     if v_new.minor != v_old.minor:
@@ -23,7 +24,7 @@ def _bump_rank(old_ver: str, new_ver: str) -> int:
 
 
 def _risk_sort_key(c: Candidate) -> tuple[int, int, str]:
-    v_old, v_new = Version(c.old_ver), Version(c.new_ver)
+    v_old, v_new = parse_version(c.old_ver), parse_version(c.new_ver)
     is_minor = 1 if v_new.minor != v_old.minor else 0
     patches = c.pkg.patch_count if c.pkg else 99
     return (patches, is_minor, c.pkg_dir)
@@ -46,7 +47,7 @@ def _ceiling_violation(cand: Candidate, ref_dir: str, ref_pkg: PkgInfo | None) -
     if ref_pkg is None:
         return f"constraint_missing:{ref_dir}"
     try:
-        if Version(cand.new_ver) > Version(ref_pkg.pkgver):
+        if parse_version(cand.new_ver) > parse_version(ref_pkg.pkgver):
             return f"ahead_of:{ref_dir}({ref_pkg.pkgver})"
     except InvalidVersion:
         return f"ahead_of_unparseable:{ref_dir}({ref_pkg.pkgver})"
