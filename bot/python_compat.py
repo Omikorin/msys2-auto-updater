@@ -50,6 +50,23 @@ def _dep_to_pypi(raw_dep: str) -> str:
     return norm_pypi(clean)
 
 
+def _declared_pypi_names(
+    raw_deps: list[str], pkgs: dict[str, PkgInfo], dir_prefix: str
+) -> set[str]:
+    """PyPI names covered by PKGBUILD dependencies, by package name and by purl.
+
+    Both are needed because e.g. python-dateutil is `python-dateutil` on PyPI and
+    python-yaml is `pyyaml`.
+    """
+    names: set[str] = set()
+    for dep in raw_deps:
+        names.add(_dep_to_pypi(dep))
+        pkg = pkgs.get(_dep_to_pkg_dir(dep, dir_prefix))
+        if pkg is not None and pkg.pypi_name:
+            names.add(norm_pypi(pkg.pypi_name))
+    return names
+
+
 def detect_python_version(pkgs: dict[str, PkgInfo], dir_prefix: str) -> str:
     py_pkg = pkgs.get(f"{dir_prefix}python")
     if py_pkg:
@@ -195,7 +212,7 @@ def check_repo_python_compat(
             except InvalidSpecifier:
                 pass
 
-        existing_deps = {_dep_to_pypi(d) for d in pkg.depends}
+        existing_deps = _declared_pypi_names(pkg.depends, pkgs, dir_prefix)
         reason: str | None = None
         for req in _active_requirements(info.get("requires_dist") or [], env):
             dep_norm = norm_pypi(req.name)
@@ -326,8 +343,9 @@ def verify_downloaded_sdist_pyproject(
     pypi_idx = build_pypi_index(pkgs, dir_prefix)
 
     # check [build-system].requires only if PKGBUILD actually uses a PEP 517 frontend
-    existing_make = {_dep_to_pypi(d) for d in pkg.makedepends}
-    existing_make.update(_dep_to_pypi(d) for d in pkg.depends)
+    existing_make = _declared_pypi_names(
+        [*pkg.makedepends, *pkg.depends], pkgs, dir_prefix
+    )
 
     if existing_make & _PEP517_FRONTENDS:
         build_reqs = data.get("build-system", {}).get("requires") or []
@@ -356,7 +374,7 @@ def verify_downloaded_sdist_pyproject(
             pass
 
     if "dependencies" not in (proj.get("dynamic") or []):
-        existing_deps = {_dep_to_pypi(d) for d in pkg.depends}
+        existing_deps = _declared_pypi_names(pkg.depends, pkgs, dir_prefix)
         for req in _active_requirements(proj.get("dependencies") or [], env):
             if norm_pypi(req.name) not in existing_deps:
                 return f"pyproject_new_dep:{req.name}"
