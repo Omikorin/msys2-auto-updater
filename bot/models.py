@@ -19,6 +19,7 @@ class PkgInfo:
     patch_count: int
     has_pkgver_func: bool
     has_dynamic_pkgver: bool
+    pkgver_var: str | None = None  # variable to edit if pkgver is only an alias
     msys2_references: list[str] = field(default_factory=list)
     repo_url: str | None = None
     source_urls: list[str] = field(default_factory=list)

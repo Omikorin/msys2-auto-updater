@@ -21,6 +21,67 @@ _NAMED_COMMIT_VAR_RE = re.compile(
 )
 _ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.+)$", re.MULTILINE)
 
+# top-level scalar assignments; anything with command substitution is left out
+_SCALAR_RE = re.compile(
+    r"^([A-Za-z_][A-Za-z0-9_]*)="
+    r"(?:'([^'\n]*)'|\"([^\"\n`]*)\"|([^\s'\"`#;()]*))[ \t]*(?:#.*)?$",
+    re.MULTILINE,
+)
+# $var, ${var}, ${var/old/new} and ${var//old/new} with a literal pattern
+_EXPANSION_RE = re.compile(
+    r"\$(?:([A-Za-z_]\w*)"
+    r"|\{([A-Za-z_]\w*)(?:(//?)([^/}*?\[\]\\$#%]+)(?:/([^}$]*))?)?\})"
+)
+
+
+def read_variables(text: str) -> dict[str, str]:
+    """Return raw values of top-level scalar assignments (the first one wins)."""
+    out: dict[str, str] = {}
+    for name, single, double, bare in _SCALAR_RE.findall(text):
+        out.setdefault(name, single or double or bare)
+    return out
+
+
+def expand_variables(value: str, variables: dict[str, str]) -> str:
+    """Expand simple shell references; unsupported or unknown ones stay as they are."""
+
+    def replace(m: re.Match[str]) -> str:
+        name = m.group(1) or m.group(2)
+        if name not in variables:
+            return m.group(0)
+        val = variables[name]
+        if m.group(3):
+            count = -1 if m.group(3) == "//" else 1
+            val = val.replace(m.group(4), m.group(5) or "", count)
+        return val
+
+    for _ in range(10):  # nested references; the bound guards against cycles
+        expanded = _EXPANSION_RE.sub(replace, value)
+        if expanded == value:
+            break
+        value = expanded
+    return value
+
+
+def is_computed(value: str) -> bool:
+    return any(tok in value for tok in ("$", "`", "("))
+
+
+def find_pkgver_var(pkgver: str, variables: dict[str, str]) -> str | None:
+    """Return the variable to edit when pkgver is just an alias of it.
+
+    This covers `_pkgver=1.2.3` with `pkgver=${_pkgver/-/}`, as long as the
+    substitution does not change the current version.
+    """
+    m = _EXPANSION_RE.fullmatch(pkgver)
+    if not m:
+        return None
+    name = m.group(1) or m.group(2)
+    value = variables.get(name, "")
+    if not value or is_computed(value) or expand_variables(pkgver, variables) != value:
+        return None
+    return name
+
 
 def var_ref_regex(names: Iterable[str]) -> re.Pattern[str]:
     """Match `$name` or `${name...}` for any of the given shell variables."""
@@ -28,9 +89,11 @@ def var_ref_regex(names: Iterable[str]) -> re.Pattern[str]:
     return re.compile(rf"\$(?:{alternatives})")
 
 
-def _pkgver_var_regex(text: str) -> re.Pattern[str]:
+def _pkgver_var_regex(text: str, pkgver_var: str | None) -> re.Pattern[str]:
     """Match references to pkgver or to any variable derived from it."""
     derived = {"pkgver"}
+    if pkgver_var:
+        derived.add(pkgver_var)
     assignments = _ASSIGN_RE.findall(text)
     while True:
         var_re = var_ref_regex(derived)
@@ -132,7 +195,13 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
     if not pkgver:
         return None
 
-    has_dynamic = any(tok in pkgver for tok in ("$", "`", "("))
+    variables = read_variables(text)
+    has_dynamic = is_computed(pkgver)
+    pkgver_var = find_pkgver_var(pkgver, variables) if has_dynamic else None
+    if has_dynamic:
+        resolved = expand_variables(pkgver, variables)
+        if not is_computed(resolved):
+            pkgver = resolved
     has_pkgver_func = bool(_PKGVER_FUNC_RE.search(text))
     patch_count = sum(
         1
@@ -144,7 +213,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
     sources = extract_array(text, "source")
     depends = extract_array(text, "depends")
     makedepends = extract_array(text, "makedepends")
-    pkgver_re = _pkgver_var_regex(text)
+    pkgver_re = _pkgver_var_regex(text, pkgver_var)
 
     return PkgInfo(
         pkg_dir=pkg_dir_path.name,
@@ -154,6 +223,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         patch_count=patch_count,
         has_pkgver_func=has_pkgver_func,
         has_dynamic_pkgver=has_dynamic,
+        pkgver_var=pkgver_var,
         msys2_references=refs,
         repo_url=repo_url,
         source_urls=sources,

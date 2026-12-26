@@ -14,6 +14,7 @@ _NOISY_SKIP_BUCKETS = frozenset(
         "not_newer",
         "prerelease",
         "non_pep440_version",
+        "computed_pkgver",
     }
 )
 

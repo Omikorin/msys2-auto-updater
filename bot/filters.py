@@ -92,6 +92,9 @@ def filter_candidates(
         ):
             skip(c, "dynamic_pkgver")
             continue
+        if pkg.has_dynamic_pkgver and pkg.pkgver_var is None:
+            skip(c, "computed_pkgver")
+            continue
         if pkg.pinned_commit_vars and c.pkg_dir not in handlers:
             skip(c, f"pinned_commit_var:{','.join(pkg.pinned_commit_vars)}")
             continue

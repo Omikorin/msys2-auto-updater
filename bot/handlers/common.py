@@ -9,15 +9,37 @@ import sys
 from pathlib import Path
 
 from bot.models import Candidate, PRPlan
+from bot.pkgbuild import (
+    expand_variables,
+    find_pkgver_var,
+    is_computed,
+    read_variables,
+)
 
-_PKGVER_LINE = re.compile(r"^(pkgver=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE)
 _PKGREL_LINE = re.compile(r"^(pkgrel=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE)
 
 
+def _version_line(name: str) -> re.Pattern[str]:
+    return re.compile(
+        rf"^({re.escape(name)}=)(['\"]?)([^'\"\s#]+)(\2)(.*)$", re.MULTILINE
+    )
+
+
 def set_version(text: str, new_ver: str) -> str | None:
-    """Set pkgver and reset pkgrel to 1; None when there is no pkgver= assignment."""
-    out, n_ver = _PKGVER_LINE.subn(rf"\g<1>\g<2>{new_ver}\g<4>\g<5>", text, count=1)
-    if n_ver != 1:
+    """Set pkgver and reset pkgrel to 1; None when pkgver cannot be set."""
+    m = _version_line("pkgver").search(text)
+    if not m:
+        return None
+    pkgver = m.group(3)
+    target = "pkgver"
+    if is_computed(pkgver):
+        alias = find_pkgver_var(pkgver, read_variables(text))
+        if alias is None:
+            return None
+        target = alias
+
+    out = _version_line(target).sub(rf"\g<1>\g<2>{new_ver}\g<4>\g<5>", text, count=1)
+    if target != "pkgver" and expand_variables(pkgver, read_variables(out)) != new_ver:
         return None
     return _PKGREL_LINE.sub(r"\g<1>\g<2>1\g<4>\g<5>", out, count=1)
 
