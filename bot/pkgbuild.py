@@ -179,7 +179,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
 
     pkgver = ""
     pkgrel = ""
-    repo_url: str | None = None
+    urls: dict[str, str] = {}
     for line in text.splitlines():
         m = _VAR_RE.match(line.strip())
         if not m:
@@ -189,8 +189,8 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
             pkgver = _strip_quotes(v)
         elif k == "pkgrel" and not pkgrel:
             pkgrel = _strip_quotes(v)
-        elif k in ("msys2_repository_url", "url") and repo_url is None:
-            repo_url = _strip_quotes(v)
+        elif k in ("msys2_repository_url", "url"):
+            urls.setdefault(k, _strip_quotes(v))
 
     if not pkgver:
         return None
@@ -225,7 +225,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         has_dynamic_pkgver=has_dynamic,
         pkgver_var=pkgver_var,
         msys2_references=refs,
-        repo_url=repo_url,
+        repo_url=urls.get("msys2_repository_url") or urls.get("url"),
         source_urls=sources,
         depends=depends,
         makedepends=makedepends,
