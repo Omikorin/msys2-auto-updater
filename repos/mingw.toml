@@ -73,53 +73,13 @@ members = [
   "mingw-w64-tools",
 ]
 
-[groups.boto]
-mode = "lockstep"
-propagate_version = true
-members = [
-  "mingw-w64-python-botocore",
-  "mingw-w64-python-boto3",
-]
-
-[groups.httpx2]
-mode = "lockstep"
-propagate_version = true
-members = [
-  "mingw-w64-python-httpcore2",
-  "mingw-w64-python-httpx2",
-]
-
-[groups.pygments]
-mode = "lockstep"
-handler = "shared_tarball"
-primary = "mingw-w64-python-pygments"
-propagate_version = true
-members = [
-  "mingw-w64-python-pygments",
-  "mingw-w64-python-pygments-docs",
-]
-
 ### SOFT GROUPS
-
-[groups.aio-pika]
-mode = "soft"
-members = [
-  "mingw-w64-python-aio-pika",
-  "mingw-w64-python-aiormq",
-]
 
 [groups.cube]
 mode = "soft"
 members = [
   "mingw-w64-cubew",
   "mingw-w64-cubelib",
-]
-
-[groups.fastapi]
-mode = "soft"
-members = [
-  "mingw-w64-python-fastapi",
-  "mingw-w64-python-sqlmodel",
 ]
 
 [groups.gftl]
@@ -143,33 +103,11 @@ members = [
   "mingw-w64-vsgxchange",
 ]
 
-[groups.pylint]
-mode = "soft"
-members = [
-  "mingw-w64-python-astroid",
-  "mingw-w64-python-pylint",
-]
-
-[groups.pytest]
-mode = "soft"
-members = [
-  "mingw-w64-python-pytest",
-  "mingw-w64-python-pluggy",
-]
-
 [groups.protobuf]
 mode = "soft"
 members = [
   "mingw-w64-protobuf",
   "mingw-w64-python-protobuf",
-]
-
-[groups.sip]
-mode = "soft"
-members = [
-  "mingw-w64-sip",
-  "mingw-w64-pyqt5-sip",
-  "mingw-w64-pyqt6-sip",
 ]
 
 [groups.qpdf]
@@ -193,12 +131,6 @@ members = [
 
 # kicad = ["mingw-w64-kicad", "mingw-w64-kicad-doc", "mingw-w64-kicad-library"] # or separate?
 # qt framework
-
-[[constraints]]
-package = "mingw-w64-python-astroid"
-when = "minor"  # "any" | "patch" | "minor" | "major" (triggers at >= this bump level)
-requires = ["mingw-w64-python-pylint"]
-reason = "pylint pins astroid minor version"
 
 [[rebuilds]]
 package = "mingw-w64-wasmtime"
