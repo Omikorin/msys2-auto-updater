@@ -78,8 +78,11 @@ jobs:
           pkg_dir = os.environ["INPUTS_PACKAGE_DIR"]
           p = Path(f"state/{repo}-attempted.json")
           data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+          version = os.environ.get("FAILED_VER", "unknown")
+          if "$" in version:  # computed pkgver, use the version recorded by the updater
+              version = data.get(pkg_dir, {}).get("version", "unknown")
           data[pkg_dir] = {
-              "version": os.environ.get("FAILED_VER", "unknown"),
+              "version": version,
               "status": "dropped_from_batch",
               "at": datetime.now(timezone.utc).isoformat(),
           }
