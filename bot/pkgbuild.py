@@ -8,9 +8,7 @@ from bot.models import PkgInfo
 
 _VAR_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
 _PKGVER_FUNC_RE = re.compile(r"^\s*pkgver\s*\(\s*\)", re.MULTILINE)
-_ARRAY_RE_CACHE: dict[str, re.Pattern[str]] = {}
-_ARRAY_TOKEN_RE = re.compile(r"(?<!\S)#[^\n]*|((?:[^\s'\"]+|'[^']*'|\"[^\"]*\")+)")
-_WORD_PART_RE = re.compile(r"'([^']*)'|\"([^\"]*)\"|([^\s'\"]+)")
+_ECHO_RE = re.compile(r"(?:^|(?<=[\s;|&]))echo(?=\s)")
 _FULL_SHA_VAR_RE = re.compile(
     r"^(_[A-Za-z0-9_]+)=['\"]?([0-9a-fA-F]{40})['\"]?\s*(?:#.*)?$",
     re.MULTILINE,
@@ -148,27 +146,105 @@ def _strip_quotes(val: str) -> str:
     return val
 
 
-def extract_array(text: str, name: str) -> list[str]:
-    pat = _ARRAY_RE_CACHE.get(name)
-    if pat is None:
-        pat = re.compile(rf"^\s*{re.escape(name)}=\((.*?)\)", re.MULTILINE | re.DOTALL)
-        _ARRAY_RE_CACHE[name] = pat
-    m = pat.search(text)
-    if not m:
-        return []
+def _skip_nested(text: str, i: int, opener: str, closer: str) -> int:
+    """Return the index after the closer matching an already consumed opener."""
+    depth = 1
+    while i < len(text):
+        c = text[i]
+        if c == "\\":
+            i += 1
+        elif c == "'":
+            i = text.find("'", i + 1)
+            if i < 0:
+                break
+        elif c == '"':
+            i = _skip_double_quoted(text, i + 1)
+            continue
+        elif c == opener:
+            depth += 1
+        elif c == closer:
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return len(text)
 
-    results: list[str] = []
-    for tok_match in _ARRAY_TOKEN_RE.finditer(m.group(1)):
-        raw_word = tok_match.group(1)
-        if not raw_word:
-            continue  # shell comment
-        val = "".join(
-            p.group(1) or p.group(2) or p.group(3) or ""
-            for p in _WORD_PART_RE.finditer(raw_word)
-        )
-        if val:
-            results.append(val)
-    return results
+
+def _skip_double_quoted(text: str, i: int) -> int:
+    """Return the index after the closing quote of an already opened string."""
+    while i < len(text):
+        c = text[i]
+        if c == "\\":
+            i += 2
+        elif c == '"':
+            return i + 1
+        elif text.startswith("$(", i):
+            i = _skip_nested(text, i + 2, "(", ")")
+        else:
+            i += 1
+    return len(text)
+
+
+def _echoed_words(command: str) -> list[str]:
+    """Words printed by `[[ cond ]] || echo "a" "b"`, whatever the condition is."""
+    out: list[str] = []
+    for m in _ECHO_RE.finditer(command):
+        words, _ = _scan_words(command, m.end(), ";|&")
+        out.extend(words)
+    return out
+
+
+def _scan_words(text: str, i: int, terminators: str) -> tuple[list[str], int]:
+    """Split shell words from i up to an unquoted terminator; returns its index too."""
+    words: list[str] = []
+    word: str | None = None
+    while i < len(text) and text[i] not in terminators:
+        c = text[i]
+        end = i + 1
+        if c.isspace() or text.startswith("\\\n", i):
+            if word:
+                words.append(word)
+            word = None
+        elif c == "#" and word is None:
+            newline = text.find("\n", i)
+            end = len(text) if newline < 0 else newline
+        elif c == "'":
+            close = text.find("'", i + 1)
+            end = len(text) if close < 0 else close + 1
+            word = (word or "") + text[i + 1 : end - 1]
+        elif c == '"':
+            end = _skip_double_quoted(text, i + 1)
+            word = (word or "") + text[i + 1 : end - 1]
+        elif text.startswith("$(", i):
+            end = _skip_nested(text, i + 2, "(", ")")
+            echoed = _echoed_words(text[i + 2 : end - 1]) if word is None else []
+            if echoed:
+                words.extend(echoed)
+            else:
+                word = (word or "") + text[i:end]
+        elif text.startswith("${", i):
+            end = _skip_nested(text, i + 2, "{", "}")
+            word = (word or "") + text[i:end]
+        else:
+            word = (word or "") + c
+        i = end
+    if word:
+        words.append(word)
+    return words, i
+
+
+def find_array(text: str, name: str) -> tuple[list[str], int, int] | None:
+    """Return (words, body_start, body_end) of the first `name=(...)` assignment."""
+    m = re.search(rf"^\s*{re.escape(name)}=\(", text, re.MULTILINE)
+    if not m:
+        return None
+    words, end = _scan_words(text, m.end(), ")")
+    return words, m.end(), end
+
+
+def extract_array(text: str, name: str) -> list[str]:
+    found = find_array(text, name)
+    return found[0] if found else []
 
 
 def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
