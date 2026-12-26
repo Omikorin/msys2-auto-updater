@@ -17,7 +17,7 @@ class UpdateHandler(Protocol):
         extra_env: dict[str, str],
         pkgs: dict[str, PkgInfo] | None = None,
         dir_prefix: str = "",
-        config: dict[str, Any] | None = None
+        config: dict[str, Any] | None = None,
     ) -> UpdateResult: ...
 
 

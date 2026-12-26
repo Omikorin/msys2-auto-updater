@@ -1,30 +1,13 @@
 from __future__ import annotations
 
 import fnmatch
-import logging
 import re
 from typing import Any
 
 from packaging.version import InvalidVersion, Version
 
+from bot.discovery.git_snapshot import get_snapshot_members
 from bot.models import Candidate, SkippedItem
-
-log = logging.getLogger(__name__)
-
-_WIN_MARKER_ENV = {
-    "os_name": "nt",
-    "sys_platform": "win32",
-    "platform_system": "Windows",
-    "platform_machine": "AMD64",
-    "python_version": "3.14",
-    "python_full_version": "3.14.0",
-    "implementation_name": "cpython",
-    "extra": "",
-}
-
-
-def _norm_pypi(name: str) -> str:
-    return re.sub(r"[-_.]+", "-", name).lower()
 
 
 def is_ignored(pkg_dir: str, rules: dict[str, Any]) -> bool:
@@ -48,11 +31,9 @@ def filter_candidates(
     allow_zero_minor = bool(limits.get("allow_zero_minor_bump", False))
     allow_major_globs = list(limits.get("allow_major_globs", []))
 
-    snapshot_members: set[str] = set()
+    snapshot_members = get_snapshot_members(rules)
     group_max_patches: dict[str, int] = {}
     for gcfg in rules.get("groups", {}).values():
-        if gcfg.get("handler") == "git_snapshot":
-            snapshot_members.update(gcfg.get("members", []))
         if "max_patches" in gcfg:
             for member in gcfg.get("members", []):
                 group_max_patches[member] = int(gcfg["max_patches"])
@@ -61,7 +42,7 @@ def filter_candidates(
     skipped: list[SkippedItem] = []
 
     def skip(c: Candidate, reason: str) -> None:
-        skipped.append(SkippedItem(c.pkg_dir, c.old_ver, c.new_ver, c.source, reason))
+        skipped.append(c.skip(reason))
 
     for c in candidates:
         pkg = c.pkg

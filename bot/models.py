@@ -5,6 +5,11 @@ from pathlib import Path
 from typing import Any
 
 
+def short_name(pkg_dir: str) -> str:
+    """Package directory name without the MINGW prefix, for titles and branches."""
+    return pkg_dir.removeprefix("mingw-w64-")
+
+
 @dataclass
 class PkgInfo:
     pkg_dir: str
@@ -22,7 +27,6 @@ class PkgInfo:
     pinned_commit_vars: list[str] = field(default_factory=list)
     source_uses_pkgver: bool = True
     git_tag_pinned: bool = False
-    raw_text: str = ""
 
     @property
     def pypi_name(self) -> str | None:
@@ -41,10 +45,14 @@ class Candidate:
     new_ver: str
     source: str  # "msys2_api" | "nvchecker" | "lockstep:..." | "rebuild:..."
     pkg: PkgInfo | None = None
-    notes: list[str] = field(default_factory=list)
     is_rebuild: bool = False
     rebuild_for: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
+
+    def skip(self, reason: str) -> SkippedItem:
+        return SkippedItem(
+            self.pkg_dir, self.old_ver, self.new_ver, self.source, reason
+        )
 
 
 @dataclass

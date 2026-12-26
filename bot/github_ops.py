@@ -1,13 +1,10 @@
 from __future__ import annotations
 
 import json
-import logging
 import subprocess
 from pathlib import Path
 
-from bot.models import PRPlan
-
-log = logging.getLogger(__name__)
+from bot.models import PRPlan, short_name
 
 
 def _run(cmd: list[str], cwd: Path | None = None, check: bool = True) -> str:
@@ -86,7 +83,7 @@ def commit_pkg(
     is_rebuild: bool = False,
     rebuild_for: str = "",
 ) -> None:
-    short = pkg_dir.removeprefix("mingw-w64-")
+    short = short_name(pkg_dir)
     msg = (
         f"{short}: rebuild for {rebuild_for}"
         if is_rebuild

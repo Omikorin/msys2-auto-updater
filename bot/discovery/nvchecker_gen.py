@@ -10,9 +10,9 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from bot.models import Candidate, PkgInfo
+from bot.models import Candidate, PkgInfo, short_name
 
-log = logging.getLogger(name=__name__)
+log = logging.getLogger(__name__)
 
 _GH_RE = re.compile(r"https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)")
 _GL_RE = re.compile(
@@ -77,7 +77,7 @@ def _infer_nvchecker_entry(pkg: PkgInfo) -> dict[str, Any] | None:
 
 def _normalize_tag(tag: str, pkg_dir: str) -> str:
     v = tag.strip()
-    base = pkg_dir.removeprefix("mingw-w64-")
+    base = short_name(pkg_dir)
     for prefix in (f"{base}-v", f"{base}-", f"{base}_", "release-", "rel-", "v", "V"):
         if v.startswith(prefix) and len(v) > len(prefix) and v[len(prefix)].isdigit():
             v = v[len(prefix) :]
