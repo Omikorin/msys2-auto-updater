@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
 from packaging.version import InvalidVersion, Version
 
+# r74.a0918e8, 1.2.r74.ga0918e8: commits since the start of the project or since a tag
+GIT_REVISION_RE = re.compile(r"(?:(?P<base>.+)\.)?r(?P<count>\d+)\.(?P<g>g?)(?P<hash>[0-9a-f]{6,40})")
+
 
 def parse_version(version: str) -> Version:
-    """Parse a pkgver, where 2.0.1_7 stands for the upstream version 2.0.1-7."""
+    """Parse a pkgver, including the forms that are not valid PEP 440.
+
+    2.0.1_7 stands for the upstream version 2.0.1-7, and 1.2.r74.ga0918e8 is
+    treated as the 74th post-release of 1.2.
+    """
+    if m := GIT_REVISION_RE.fullmatch(version):
+        return Version(f"{m['base'] or 0}.post{m['count']}")
     try:
         return Version(version)
     except InvalidVersion:

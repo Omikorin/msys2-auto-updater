@@ -48,6 +48,7 @@ def test_updates_every_member_to_head(tmp_path: Path, upstream: Path) -> None:
         ("crt", expected, "git_snapshot:snap"),
     ]
     assert found[0].meta == {"commit": head, "commits_ahead": 2}
+    assert git_snapshot.get_snapshot_members(snapshot_rules(upstream)) == {"head", "crt", "absent"}
 
 
 def test_version_without_a_hash_uses_gits_abbreviation(tmp_path: Path, upstream: Path) -> None:
@@ -60,13 +61,13 @@ def test_groups_on_the_same_branch_share_one_clone(
     tmp_path: Path, upstream: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[str] = []
-    real_git = git_snapshot._git
+    real_git = git_snapshot.run_git
 
     def counting(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str]:
         calls.append(args[0])
         return real_git(*args, timeout=timeout)
 
-    monkeypatch.setattr(git_snapshot, "_git", counting)
+    monkeypatch.setattr(git_snapshot, "run_git", counting)
     rules = snapshot_rules(upstream, abbrev=12)
     rules["groups"]["second"] = {**rules["groups"]["snap"], "members": ["crt"]}
     pkgs = write_members(tmp_path, git(upstream, "rev-parse", "v1.0^{}"))
@@ -119,7 +120,7 @@ def test_project_without_tags_is_skipped(tmp_path: Path, upstream: Path, caplog:
 def test_failing_git_commands_are_survived(
     tmp_path: Path, upstream: Path, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
-    real_git = git_snapshot._git
+    real_git = git_snapshot.run_git
 
     def failing(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str]:
         if command in args:
@@ -128,7 +129,7 @@ def test_failing_git_commands_are_survived(
             return subprocess.CompletedProcess(args, int(failed), "odd", "boom")
         return real_git(*args, timeout=timeout)
 
-    monkeypatch.setattr(git_snapshot, "_git", failing)
+    monkeypatch.setattr(git_snapshot, "run_git", failing)
     pkgs = write_members(tmp_path, git(upstream, "rev-parse", "v1.0^{}"))
     assert git_snapshot.discover(pkgs, snapshot_rules(upstream)) == []
 
@@ -138,5 +139,5 @@ def test_git_timeout_is_reported_as_failure(monkeypatch: pytest.MonkeyPatch) -> 
         raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
 
     monkeypatch.setattr(subprocess, "run", expire)
-    proc = git_snapshot._git("fetch", timeout=3)
+    proc = git_snapshot.run_git("fetch", timeout=3)
     assert (proc.returncode, proc.stderr) == (124, "timed out after 3s")

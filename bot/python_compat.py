@@ -16,6 +16,7 @@ from packaging.version import InvalidVersion, Version
 
 from bot import http
 from bot.models import Candidate, PkgInfo, SkippedItem
+from bot.versions import parse_version
 
 log = logging.getLogger(__name__)
 PYPI_URL = "https://pypi.org/pypi"
@@ -231,7 +232,7 @@ def check_repo_python_compat(
             if cur_v not in req.specifier:
                 # allowed if that dependency is also updating in this run to a compatible version
                 dep_cand = by_dir.get(dep_pkg.pkg_dir)
-                if dep_cand and Version(dep_cand.upstream_ver) in req.specifier:
+                if dep_cand and parse_version(dep_cand.upstream_ver) in req.specifier:
                     inferred_reqs[pkg_dir].add(dep_pkg.pkg_dir)
                 else:
                     reason = f"dep_version_unsatisfied:{req.name}{req.specifier}(repo={dep_pkg.pkgver})"
@@ -248,7 +249,7 @@ def check_repo_python_compat(
         if pkg is None or not pkg.pypi_name or _is_doc_package(pkg_dir):
             continue
         cand_norm = norm_pypi(pkg.pypi_name)
-        new_v = Version(cand.upstream_ver)
+        new_v = parse_version(cand.upstream_ver)
 
         reason = None
         for rpkg in rev_deps.get(pkg_dir, []):

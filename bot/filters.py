@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import fnmatch
 import re
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from packaging.version import InvalidVersion
 
-from bot.discovery.git_snapshot import get_snapshot_members
 from bot.models import Candidate, PkgInfo, SkippedItem
 from bot.pkgbuild import derive_pkg_version, update_candidate
-from bot.versions import get_version_rules, parse_version
+from bot.versions import GIT_REVISION_RE, get_version_rules, parse_version
+
+GIT_MIN_DAYS = 30
 
 
 def is_ignored(pkg_dir: str, rules: dict[str, Any]) -> bool:
@@ -33,7 +35,8 @@ def filter_candidates(
     allow_zero_minor = bool(limits.get("allow_zero_minor_bump", False))
     allow_major_globs = list(limits.get("allow_major_globs", []))
 
-    snapshot_members = get_snapshot_members(rules)
+    # HEAD always moves on, so a rejected or failed git update has to rest for a while
+    retry_after = (datetime.now(UTC) - timedelta(days=int(limits.get("git_min_days", GIT_MIN_DAYS)))).isoformat()
     version_rules = get_version_rules(rules)
     group_max_patches: dict[str, int] = {}
     for gcfg in rules.get("groups", {}).values():
@@ -70,16 +73,22 @@ def filter_candidates(
         pkg_patch_limit = group_max_patches.get(c.pkg_dir, default_max_patches)
         allow_major = any(fnmatch.fnmatch(c.pkg_dir, g) for g in allow_major_globs)
 
-        is_git_snapshot = c.pkg_dir in snapshot_members and c.source.startswith("git_snapshot:")
-        if is_git_snapshot:
+        if c.source == "git_revision" and attempted.get(c.pkg_dir, {}).get("at", "") > retry_after:
+            skip(c, "attempted_recently")
+            continue
+        if c.source.startswith(("git_snapshot:", "git_revision")):
             if pkg.patch_count > pkg_patch_limit:
                 skip(c, f"too_many_patches:{pkg.patch_count}")
                 continue
-            old_maj = re.match(r"^(\d+)\.", c.old_ver)
-            new_maj = re.match(r"^(\d+)\.", c.new_ver)
-            if old_maj and new_maj and old_maj.group(1) != new_maj.group(1) and not allow_major:
-                skip(c, "major_bump")
-                continue
+            # major and minor of the tag; versions without a tag (r74.a0918e8) have neither
+            old_tag, new_tag = (re.match(r"(\d+)\.(?:(\d+)\.)?", v) for v in (c.old_ver, c.new_ver))
+            if old_tag and new_tag:
+                if old_tag[1] != new_tag[1] and not allow_major:
+                    skip(c, "major_bump")
+                    continue
+                if old_tag[1] == new_tag[1] == "0" and old_tag[2] != new_tag[2] and not allow_zero_minor:
+                    skip(c, "zero_minor_bump")
+                    continue
             kept.append(c)
             continue
 
@@ -102,6 +111,9 @@ def filter_candidates(
             v_new = parse_version(c.new_ver)
         except InvalidVersion:
             skip(c, "non_pep440_version")
+            continue
+        if GIT_REVISION_RE.fullmatch(c.new_ver):
+            skip(c, "git_revision_version")  # a package with releases must not move to a snapshot
             continue
 
         if v_new.is_prerelease or v_new.is_devrelease:

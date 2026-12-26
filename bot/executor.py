@@ -135,6 +135,8 @@ class PlanExecutor:
     def _handler_for(self, item: Candidate) -> tuple[str, dict[str, Any] | None]:
         if item.is_rebuild:
             return "rebuild", None
+        if "commit_var" in item.meta:
+            return "git_revision", item.meta
         raw = self.rules.get("handlers", {}).get(item.pkg_dir, "standard")
         if isinstance(raw, dict):
             return str(raw["handler"]), raw

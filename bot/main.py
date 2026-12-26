@@ -8,11 +8,11 @@ from typing import Any
 
 from bot import filters, github_ops, pkgbuild, planner, python_compat
 from bot.config import load_repo_config
-from bot.discovery import git_snapshot, msys2_api, nvchecker_gen
+from bot.discovery import git_revision, git_snapshot, msys2_api, nvchecker_gen
 from bot.executor import PlanExecutor
 from bot.models import Candidate, PkgInfo
 from bot.summary import write_summary
-from bot.versions import get_version_rules
+from bot.versions import GIT_REVISION_RE, get_version_rules
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("bot.main")
@@ -70,22 +70,32 @@ def _discover(pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: P
     """
     disc_cfg = rules.get("discovery", {})
     providers = disc_cfg.get("providers", ["msys2_api"])
+    ignored_dirs = {d for d in pkgs if filters.is_ignored(d, rules)}
     snapshot_members = git_snapshot.get_snapshot_members(rules)
+    # release tags say nothing about packages that follow a branch
+    revision_dirs = {d for d, p in pkgs.items() if GIT_REVISION_RE.fullmatch(p.pkgver)} - snapshot_members
+    follows_git = snapshot_members | revision_dirs
     found: list[Candidate] = []
 
     if "msys2_api" in providers:
-        found += [c for c in msys2_api.discover(pkgs, rules["repo"]) if c.pkg_dir not in snapshot_members]
+        found += [c for c in msys2_api.discover(pkgs, rules["repo"]) if c.pkg_dir not in follows_git]
 
     if "nvchecker" in providers:
-        ignored_dirs = {d for d in pkgs if filters.is_ignored(d, rules)}
         found += nvchecker_gen.discover(
             pkgs=pkgs,
             overrides_path=overrides_path,
             # versions the PKGBUILD cannot express may just be spelled differently by nvchecker
             already_found={c.pkg_dir for c in found if c.pkg and pkgbuild.derive_pkg_version(c.pkg, c.upstream_ver)},
             scope=disc_cfg.get("nvchecker_scope", "missing"),
-            ignored_dirs=ignored_dirs | snapshot_members,
+            ignored_dirs=ignored_dirs | follows_git,
             version_rules=get_version_rules(rules),
+        )
+
+    if "git_revision" in providers:
+        skip_dirs = ignored_dirs | rules.get("hold", {}).keys()
+        found += git_revision.discover(
+            [pkgs[d] for d in sorted(revision_dirs - skip_dirs)],
+            min_days=int(rules["limits"].get("git_min_days", filters.GIT_MIN_DAYS)),
         )
 
     return [*found, *git_snapshot.discover(pkgs, rules)]

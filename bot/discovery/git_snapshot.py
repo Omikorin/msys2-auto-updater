@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import subprocess
 import tempfile
@@ -34,16 +35,19 @@ def _read_commit_var(pkg: PkgInfo, var_name: str) -> str | None:
     return m.group(1) if m else None
 
 
-def _git(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str]:
-    cmd = ["git", *args]
+def run_git(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str]:
+    # background maintenance would still write to a temporary clone while it is deleted
+    cmd = ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false", *args]
     try:
-        return subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=timeout)
+        # a repository that is gone must fail instead of asking for a password
+        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        return subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(cmd, 124, "", f"timed out after {timeout}s")
 
 
 def _ls_remote_head(repo_url: str, branch: str) -> str | None:
-    proc = _git("ls-remote", repo_url, f"refs/heads/{branch}", timeout=60)
+    proc = run_git("ls-remote", repo_url, f"refs/heads/{branch}", timeout=60)
     if proc.returncode != 0:
         log.warning(
             "git_snapshot: ls-remote failed for %s (%s): %s",
@@ -60,7 +64,7 @@ def _ls_remote_head(repo_url: str, branch: str) -> str | None:
 
 
 def _clone_bare(repo_url: str, branch: str, bare_dir: Path) -> Path | None:
-    proc = _git(
+    proc = run_git(
         "clone",
         "--bare",
         "--filter=blob:none",
@@ -79,7 +83,7 @@ def _clone_bare(repo_url: str, branch: str, bare_dir: Path) -> Path | None:
 def _commits_ahead(bare_dir: Path, old_commit: str, head_sha: str, group: str, branch: str) -> int | None:
     """Count commits between old_commit and head_sha; None if it cannot be determined."""
     repo = ("-C", str(bare_dir))
-    ancestor = _git(*repo, "merge-base", "--is-ancestor", old_commit, head_sha)
+    ancestor = run_git(*repo, "merge-base", "--is-ancestor", old_commit, head_sha)
     if ancestor.returncode != 0:
         log.warning(
             "git_snapshot: %s old commit %s is not an ancestor of %s/%s; skipping",
@@ -89,7 +93,7 @@ def _commits_ahead(bare_dir: Path, old_commit: str, head_sha: str, group: str, b
             head_sha[:10],
         )
         return None
-    count = _git(*repo, "rev-list", "--count", f"{old_commit}..{head_sha}")
+    count = run_git(*repo, "rev-list", "--count", f"{old_commit}..{head_sha}")
     return int(count.stdout.strip()) if count.returncode == 0 else None
 
 
@@ -100,7 +104,7 @@ def _format_describe_pkgver(
     abbrev: int | None = None,
 ) -> str | None:
     abbrev_args = [] if abbrev is None else [f"--abbrev={abbrev}"]
-    proc = _git("-C", str(bare_dir), "describe", "--long", *abbrev_args, commit, timeout=60)
+    proc = run_git("-C", str(bare_dir), "describe", "--long", *abbrev_args, commit, timeout=60)
     if proc.returncode != 0:
         log.warning(
             "git_snapshot: git describe failed for %s: %s",
@@ -134,7 +138,7 @@ def discover(
     remote_head_cache: dict[tuple[str, str], str | None] = {}
     clone_cache: dict[tuple[str, str], Path | None] = {}
 
-    with tempfile.TemporaryDirectory(prefix="git-snapshot-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="git-snapshot-", ignore_cleanup_errors=True) as tmp:
         tmp_root = Path(tmp)
 
         for gname, gcfg in snapshot_groups:

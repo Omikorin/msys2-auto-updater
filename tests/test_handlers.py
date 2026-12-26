@@ -298,6 +298,18 @@ def test_git_snapshot_needs_a_commit_and_a_new_checksum(repo: Path) -> None:
     assert "sha256sum did not change" in apply_group(repo, "git_snapshot", "foo")["foo"].message
 
 
+def test_git_revision_moves_one_package_to_a_commit(repo: Path) -> None:
+    write_pkg(repo, "foo", **git_pkg())
+    config = {"commit": NEW_SHA, "commit_var": "_commit"}
+    res = apply("git_revision", repo / "foo", "r2.gbbbbbbb", config=config)
+    assert res == UpdateResult(True, f"updated to r2.gbbbbbbb ({NEW_SHA[:10]})")
+    assert f"_commit={NEW_SHA}" in read(repo / "foo")
+    assert "pkgver=r2.gbbbbbbb" in read(repo / "foo")
+
+    res = apply("git_revision", repo / "foo", "r3.gccccccc", config={**config, "commit_var": "_other"})
+    assert res == UpdateResult(False, "could not locate _other=<sha> assignment")
+
+
 def test_shared_tarball_reuses_the_primary_checksum(repo: Path, tools: Tools) -> None:
     source = '"https://x/$pkgver.tar.xz" "https://x/$pkgver.tar.xz.sig" "git+https://x/y" "fix.patch"'
     kwargs = {"source": source, "sums": f"'{OLD_SUM}' SKIP SKIP SKIP"}

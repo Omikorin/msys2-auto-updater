@@ -3,8 +3,9 @@ from __future__ import annotations
 import re
 
 import pytest
+from packaging.version import InvalidVersion
 
-from bot.versions import VersionRule
+from bot.versions import VersionRule, parse_version
 
 
 @pytest.mark.parametrize(
@@ -23,3 +24,11 @@ from bot.versions import VersionRule
 def test_tag_regex(rule: VersionRule, allowed: list[str], rejected: list[str]) -> None:
     regex = re.compile(rule.tag_regex())
     assert [t for t in [*allowed, *rejected] if regex.fullmatch(t)] == allowed
+
+
+def test_parse_version_orders_forms_that_are_not_pep_440() -> None:
+    assert parse_version("2.0.1") < parse_version("2.0.1_7") < parse_version("2.0.1_10") < parse_version("2.0.2")
+    assert parse_version("r9.a0918e8") < parse_version("r10.a0918e9")
+    assert parse_version("1.2") < parse_version("1.2.r3.ga0918e8") < parse_version("1.2.1")
+    with pytest.raises(InvalidVersion):
+        parse_version("nightly")

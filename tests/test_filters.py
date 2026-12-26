@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -70,6 +71,7 @@ def test_configured_handler_allows_pinned_commits() -> None:
     ("old", "new", "reason"),
     [
         ("1.0", "nightly", "non_pep440_version"),
+        ("1.1.3", "1.1.3.r248.gbeeeef9", "git_revision_version"),
         ("1.0", "1.1rc1", "prerelease"),
         ("1.0", "1.1.dev1", "prerelease"),
         ("1.1", "1.0", "not_newer"),
@@ -123,10 +125,30 @@ def test_batched_packages_allow_fewer_patches_unless_the_group_says_otherwise() 
     ],
 )
 def test_git_snapshots_have_their_own_checks(new: str, patches: int, reason: str | None) -> None:
-    rules = make_rules(groups={"g": {"handler": "git_snapshot", "members": ["foo"]}})
     pkg = make_pkg("foo", "1.0.r1.gabc", patch_count=patches, has_pkgver_func=True)
     cand = make_candidate("foo", new, "1.0.r1.gabc", source="git_snapshot:g", pkg=pkg)
-    assert reasons(cand, rules=rules) == ([reason] if reason else [])
+    assert reasons(cand) == ([reason] if reason else [])
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "reason"),
+    [
+        ("0.2.0.r7.gabcdef1", "0.5.0.r1.gabcdef2", "zero_minor_bump"),
+        ("0.2.0.r7.gabcdef1", "0.2.1.r1.gabcdef2", None),
+        ("0.r3.abcdef1", "0.r5.abcdef2", None),
+        ("r3.abcdef1", "r5.abcdef2", None),
+    ],
+)
+def test_git_revisions_before_the_first_stable_release(old: str, new: str, reason: str | None) -> None:
+    assert reasons(make_candidate("foo", new, old, source="git_revision")) == ([reason] if reason else [])
+
+
+def test_git_revisions_rest_after_an_attempt() -> None:
+    cand = make_candidate("foo", "r9.abcdef2", "r3.abcdef1", source="git_revision")
+    recent, old = (datetime.now(UTC) - timedelta(days=d) for d in (3, 40))
+    entry = {"version": "r8.abcdef3", "status": "failed"}
+    assert reasons(cand, attempted={"foo": {**entry, "at": recent.isoformat()}}) == ["attempted_recently"]
+    assert reasons(cand, attempted={"foo": {**entry, "at": old.isoformat()}}) == []
 
 
 def test_keep_newest_picks_one_version_per_package() -> None:
