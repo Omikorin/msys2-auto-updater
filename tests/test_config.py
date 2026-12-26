@@ -62,6 +62,8 @@ def test_disabled_dropins_are_not_loaded(tmp_path: Path) -> None:
         ("rebuilds = ['x']", r"\[\[rebuilds\]\] must be an array of tables"),
         ("hold = 'x'", r"\[hold\] must be a table"),
         ("[groups]\nfoo = 1", r"\[groups\.foo\] must be a table"),
+        ("[[constraints]]\npackage = 'x'\nwait_for_repo = true", "wait_for_repo must be true or false and needs"),
+        ("[[constraints]]\nnot_ahead_of = 'x'\nwait_for_repo = 'yes'", "wait_for_repo must be true or false"),
         ("[versions]\nx = '1'", r"\[versions\] entry 'x' supports only"),
         ("[versions]\nx = { serie = '1' }", r"\[versions\] entry 'x' supports only"),
         ("[versions]\nx = { series = 1.3 }", r"\[versions\] entry 'x' supports only"),
@@ -88,3 +90,4 @@ def test_shipped_configs_are_consistent(path: Path) -> None:
     members = Counter(m for group in config["groups"].values() for m in group["members"])
     assert [m for m, count in members.items() if count > 1] == []
     assert config["repo"]["name"] == path.stem
+    assert config["repo"]["pacman_dbs"]

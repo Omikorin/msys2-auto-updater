@@ -97,7 +97,7 @@ members = [
 
 # -----------------------------------------------------------------------------
 # Wave gating
-# Uncomment wait_for_repo = true once supported by bot/planner.py
+# Every wave waits until its anchor is merged and published (wait_for_repo)
 # -----------------------------------------------------------------------------
 
 # Wave 1 waits for qt5-base
@@ -109,7 +109,7 @@ packages = [
   "mingw-w64-qt5-svg",
 ]
 not_ahead_of = "mingw-w64-qt5-base"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 2 waits for qt5-declarative
 [[constraints]]
@@ -123,18 +123,18 @@ packages = [
   "mingw-w64-qt5-websockets",
 ]
 not_ahead_of = "mingw-w64-qt5-declarative"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 3: tools waits for qt5-w2-core; quickcontrols waits for qt5-w2-misc
 [[constraints]]
 packages = ["mingw-w64-qt5-tools"]
 not_ahead_of = "mingw-w64-qt5-activeqt"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-qt5-quickcontrols"]
 not_ahead_of = "mingw-w64-qt5-graphicaleffects"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Tools/Web leaves wait for qt5-tools (webchannel and location are already
 # guaranteed via qt5-w2-core lockstep with activeqt)
@@ -146,43 +146,43 @@ packages = [
   "mingw-w64-qt5-webengine",
 ]
 not_ahead_of = "mingw-w64-qt5-tools"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Real cross-branch leaf dependencies (not covered by qt5-multimedia alone)
 [[constraints]]
 packages = ["mingw-w64-qt5-serialbus"]
 not_ahead_of = "mingw-w64-qt5-serialport"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-qt5-3d"]
 not_ahead_of = "mingw-w64-qt5-gamepad"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-qt5-3d"]
 not_ahead_of = "mingw-w64-qt5-imageformats"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-qt5-webglplugin"]
 not_ahead_of = "mingw-w64-qt5-websockets"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-qt5-webview"]
 not_ahead_of = "mingw-w64-qt5-webchannel"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-qt5-virtualkeyboard"]
 not_ahead_of = "mingw-w64-qt5-quickcontrols"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-qt5-virtualkeyboard"]
 not_ahead_of = "mingw-w64-qt5-svg"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Remaining leaves wait until qt5-multimedia finishes so CI focuses on the
 # Wave 0-2 spine first (swap to mingw-w64-qt5-tools to defer past Wave 3 too).
@@ -218,4 +218,4 @@ packages = [
   "mingw-w64-qt5-3d",
 ]
 not_ahead_of = "mingw-w64-qt5-multimedia"
-# wait_for_repo = true
+wait_for_repo = true

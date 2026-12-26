@@ -39,6 +39,11 @@ def _check_sections(path: Path, part: dict[str, Any]) -> None:
     for name, group in part.get("groups", {}).items():
         _require(isinstance(group, dict), path, f"[groups.{name}] must be a table")
 
+    for rule in part.get("constraints", []):
+        wait = rule.get("wait_for_repo", False)
+        valid = isinstance(wait, bool) and (not wait or "not_ahead_of" in rule)
+        _require(valid, path, "[[constraints]] wait_for_repo must be true or false and needs not_ahead_of")
+
     for name, rule in part.get("versions", {}).items():
         valid = isinstance(rule, dict) and all(
             (key == "series" and isinstance(value, str) and re.fullmatch(r"\d+(\.\d+)*", value))

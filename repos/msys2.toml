@@ -4,6 +4,7 @@ upstream = "msys2/MSYS2-packages"
 fork = "Omikorin/MSYS2-packages"
 msys2_api_kind = "msys"
 dir_prefix = ""
+pacman_dbs = ["https://repo.msys2.org/msys/x86_64/msys.db"]
 
 [repo.env]
 

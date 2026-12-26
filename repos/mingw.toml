@@ -4,6 +4,13 @@ upstream = "msys2/MINGW-packages"
 fork = "Omikorin/MINGW-packages"
 msys2_api_kind = "mingw"
 dir_prefix = "mingw-w64-"
+# published packages, for wait_for_repo = true; mingw32 is no longer updated
+pacman_dbs = [
+  "https://repo.msys2.org/mingw/ucrt64/ucrt64.db",
+  "https://repo.msys2.org/mingw/clang64/clang64.db",
+  "https://repo.msys2.org/mingw/clangarm64/clangarm64.db",
+  "https://repo.msys2.org/mingw/mingw64/mingw64.db",
+]
 
 [repo.env]
 MINGW_PACKAGE_PREFIX = "mingw-w64-ucrt-x86_64"

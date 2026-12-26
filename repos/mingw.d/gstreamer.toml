@@ -42,14 +42,14 @@ members = [
 
 # -----------------------------------------------------------------------------
 # Wave gating
-# Uncomment wait_for_repo = true once supported by bot/planner.py
+# Every wave waits until its anchor is merged and published (wait_for_repo)
 # -----------------------------------------------------------------------------
 
 # Wave 1 waits for gstreamer
 [[constraints]]
 packages = ["mingw-w64-gst-plugins-base"]
 not_ahead_of = "mingw-w64-gstreamer"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 2 spine waits for gst-plugins-base (gstreamer is guaranteed transitively)
 [[constraints]]
@@ -60,19 +60,19 @@ packages = [
   "mingw-w64-gst-devtools",
 ]
 not_ahead_of = "mingw-w64-gst-plugins-base"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 3: gst-rtsp-server waits on both gst-plugins-bad and gst-w2-deps
 # (gst-plugins-good represents all 3 lockstep members)
 [[constraints]]
 packages = ["mingw-w64-gst-rtsp-server"]
 not_ahead_of = "mingw-w64-gst-plugins-bad"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-gst-rtsp-server"]
 not_ahead_of = "mingw-w64-gst-plugins-good"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Leaves wait until gst-rtsp-server finishes so CI clears the spine first and
 # all 3 leaves bundle into one PR.
@@ -87,7 +87,7 @@ packages = [
   "mingw-w64-gst-python",
 ]
 not_ahead_of = "mingw-w64-gst-rtsp-server"
-# wait_for_repo = true
+wait_for_repo = true
 
 # -----------------------------------------------------------------------------
 # Optional rebuilds for separately versioned gst-plugins-rs
