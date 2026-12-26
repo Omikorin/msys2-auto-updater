@@ -345,6 +345,11 @@
     "status": "opened",
     "version": "5.5.2"
   },
+  "mingw-w64-ogre3d": {
+    "at": "2026-12-26T22:51:56.110301+00:00",
+    "status": "opened",
+    "version": "14.6.5"
+  },
   "mingw-w64-oh-my-posh": {
     "at": "2026-12-26T17:18:50.227295+00:00",
     "status": "opened",
