@@ -55,11 +55,9 @@ def _rewrite_vars(text: str, new_ver: str, commit_var: str, new_commit: str) -> 
 
 def _replace_sha256_in_array(text: str, old_sum: str, new_sum: str) -> str | None:
     found = find_array(text, "sha256sums")
-    if found is None:
+    if found is None or text.count(old_sum, found[1], found[2]) != 1:
         return None
     _, start, end = found
-    if text.count(old_sum, start, end) != 1:
-        return None
     return text[:start] + text[start:end].replace(old_sum, new_sum) + text[end:]
 
 

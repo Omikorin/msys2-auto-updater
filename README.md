@@ -66,9 +66,10 @@ Each run goes through five steps:
 │   ├── mingw.toml      # Rules and groups for MINGW-packages
 │   ├── msys2.toml      # Rules and groups for MSYS2-packages
 │   └── nvchecker-overrides.toml
-└── state/
-    ├── mingw-attempted.json
-    └── msys2-attempted.json
+├── state/
+│   ├── mingw-attempted.json
+│   └── msys2-attempted.json
+└── tests/              # pytest suite with its builders and local stand-ins
 ```
 
 ## Configuration
@@ -199,6 +200,8 @@ uv run ty check
 # Run tests
 uv run pytest
 ```
+
+The tests run the real code against temporary git repositories and a local HTTP server; only `gh`, `nvchecker` and `updpkgsums` are replaced by small scripts. Line and branch coverage has to stay at 100%.
 
 ### Building
 

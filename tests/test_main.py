@@ -1,0 +1,122 @@
+"""End-to-end runs of the command line on a small package repository."""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from bot import main as bot_main
+from builders import make_rules, write_pkg
+from harness import Checkout, Server, Tools, git
+
+A, B = "mingw-w64-a", "mingw-w64-b"
+
+
+def fill(root: Path) -> None:
+    write_pkg(root, A)
+    write_pkg(root, B, source='"https://github.com/o/b/archive/$pkgver.tar.gz"')
+    write_pkg(root, "mingw-w64-broken", source='"https://missing/$pkgver"')
+
+
+class Cli:
+    def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, checkout: Checkout) -> None:
+        self.checkout = checkout
+        self.rules = tmp_path / "mingw.toml"
+        self.state = tmp_path / "state" / "attempted.json"
+        self.monkeypatch = monkeypatch
+        self.write_rules()
+
+    def write_rules(self, **sections: Any) -> None:
+        # the rules used here only need tables of JSON-like scalars and lists
+        lines: list[str] = []
+        for section, values in make_rules(**sections).items():
+            lines += [f"[{section}]", *(f"{json.dumps(k)} = {json.dumps(v)}" for k, v in values.items())]
+        self.rules.write_text("\n".join(lines), encoding="utf-8")
+        tomllib.loads(self.rules.read_text())
+
+    def run(self, *args: str) -> None:
+        argv = ["bot", "--repo", str(self.checkout.path), "--rules", str(self.rules), "--state", str(self.state)]
+        self.monkeypatch.setattr("sys.argv", [*argv, *args])
+        bot_main.main()
+
+    @property
+    def attempted(self) -> dict[str, str]:
+        return {k: v["status"] for k, v in json.loads(self.state.read_text()).items()}
+
+
+@pytest.fixture
+def cli(tmp_path: Path, tools: Tools, monkeypatch: pytest.MonkeyPatch, server: Server) -> Cli:
+    tools.add_gh()
+    tools.add_updpkgsums()
+    tools.add("nvchecker", f"print(json.dumps({{'event': 'updated', 'name': {B!r}, 'version': 'v1.2'}}))")
+    outdated = {"repo_url": "https://github.com/up/repo", "version_upstream": "1.0.1"}
+    server.json("/outofdate", [{"name": n, **outdated} for n in (A, "mingw-w64-broken")])
+    return Cli(tmp_path, monkeypatch, Checkout.create(tmp_path, fill))
+
+
+def test_opens_prs_and_remembers_the_versions(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.write_rules(discovery={"providers": ["msys2_api", "nvchecker"]})
+    cli.run()
+    assert cli.checkout.fork_branches() == {"auto/mingw-a-1.0.1", "auto/mingw-b-1.2"}
+    assert cli.attempted == {A: "opened", B: "opened", "mingw-w64-broken": "failed"}
+    assert "### Opened PRs" in capsys.readouterr().out
+
+    git(cli.checkout.path, "checkout", "-q", "master")
+    cli.run()
+    assert "| `already_attempted` | 3 |" in capsys.readouterr().out
+
+
+def test_dry_run_previews_a_full_cap_and_changes_nothing(
+    cli: Cli, tools: Tools, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tools.add_gh(open_prs=[{"number": i} for i in range(5)])
+    cli.run("--dry-run")
+    out = capsys.readouterr().out
+    assert "Available slots: **0** | Planned PRs: **2**" in out
+    assert not cli.state.exists()
+    assert cli.checkout.fork_branches() == set()
+
+
+def test_stops_early_without_free_slots(cli: Cli, tools: Tools, server: Server) -> None:
+    tools.add_gh(open_prs=[{"number": 1}])
+    cli.run("--max-prs", "1")
+    assert server.requests == []
+
+
+def test_new_prs_bypasses_the_cap(cli: Cli, tools: Tools) -> None:
+    tools.add_gh(open_prs=[{"number": i} for i in range(9)])
+    cli.run("--new-prs", "1")
+    assert len(cli.checkout.fork_branches()) == 1
+
+
+def test_providers_are_optional(cli: Cli, server: Server, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.write_rules(discovery={"providers": []})
+    cli.run()
+    assert server.requests == []
+    assert "Planned PRs: **0**" in capsys.readouterr().out
+
+
+def test_lockstep_skips_are_reported_once(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
+    group = {"mode": "lockstep", "propagate_version": True, "members": [A, B, "mingw-w64-broken"]}
+    cli.write_rules(ignore={"globs": [B, "mingw-w64-broken"]}, groups={})
+    cli.rules.write_text(
+        cli.rules.read_text() + "\n[groups.g]\n" + "\n".join(f"{k} = {json.dumps(v)}" for k, v in group.items())
+    )
+    cli.run("--dry-run")
+    out = capsys.readouterr().out
+    assert out.count("| `mingw-w64-broken` |") == 1
+    assert out.count(f"| `{B}` |") == 1
+
+
+def test_crashed_plan_fails_the_run_after_the_summary(
+    cli: Cli, tools: Tools, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tools.add("gh", "print('[]') if sys.argv[2] == 'list' else sys.exit('api down')")
+    with pytest.raises(SystemExit) as exc:
+        cli.run()
+    assert exc.value.code == 1
+    assert "api down" in capsys.readouterr().out

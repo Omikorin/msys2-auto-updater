@@ -29,9 +29,6 @@ def _append_skipped_summary(
     *,
     dry_run: bool,
 ) -> None:
-    if not skipped:
-        return
-
     counts = Counter(s.reason.split(":", 1)[0] for s in skipped)
     lines.extend(
         [
