@@ -1,0 +1,114 @@
+# =============================================================================
+# Vulkan / SPIR-V - 12 packages (5 spine + 7 leaves; mingw-w64-volk excluded
+# as a likely non-Vulkan name collision, verify its PKGBUILD before adding)
+#
+# Standalone packages (ungrouped):
+#   - mingw-w64-spirv-tools              (Wave 1 spine, separate from Vulkan branch)
+#   - mingw-w64-glslang                  (Wave 2 spine, independent version line)
+#   - mingw-w64-vulkan-validation-layers (Wave 3 heavy build, joins both branches)
+#   - mingw-w64-vulkan-volk              (Wave 2 leaf, check pkgver scheme)
+#   - mingw-w64-spirv-llvm-translator    (Wave 2 leaf, tracks LLVM major version)
+#   - mingw-w64-vulkan-memory-allocator  (Wave 0 leaf, independent version line)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Groups (soft mode so version skew or single-repo patch releases don't block)
+# -----------------------------------------------------------------------------
+
+# Wave 0 headers (both are tiny header-only packages)
+[groups.vulkan-headers]
+mode = "soft"
+members = [
+  "mingw-w64-spirv-headers",
+  "mingw-w64-vulkan-headers",
+]
+
+# Wave 1 Vulkan runtime libraries (kept separate from spirv-tools so a failure
+# in one branch doesn't stall the other)
+[groups.vulkan-w1-runtime]
+mode = "soft"
+members = [
+  "mingw-w64-vulkan-loader",
+  "mingw-w64-vulkan-utility-libraries",
+]
+
+# Wave 3 shader leaves (both share the exact same glslang + spirv-tools deps)
+[groups.vulkan-w3-shaders]
+mode = "soft"
+members = [
+  "mingw-w64-shaderc",
+  "mingw-w64-spirv-cross",
+]
+
+# -----------------------------------------------------------------------------
+# Wave gating (same Vulkan SDK version scheme only)
+# Verify each package's pkgver format in MINGW-packages before relying on
+# these constraints, and uncomment wait_for_repo = true once implemented.
+# -----------------------------------------------------------------------------
+
+# SPIR-V branch: Wave 1 waits for spirv-headers
+[[constraints]]
+packages = ["mingw-w64-spirv-tools"]
+not_ahead_of = "mingw-w64-spirv-headers"
+# wait_for_repo = true
+
+# Vulkan branch: Wave 1 waits for vulkan-headers
+[[constraints]]
+packages = [
+  "mingw-w64-vulkan-loader",
+  "mingw-w64-vulkan-utility-libraries",
+]
+not_ahead_of = "mingw-w64-vulkan-headers"
+# wait_for_repo = true
+
+# Wave 2 leaf (verify vulkan-volk shares vulkan-loader's version format first;
+# if it uses a shorter version or tag without the 4th segment, remove this)
+[[constraints]]
+packages = ["mingw-w64-vulkan-volk"]
+not_ahead_of = "mingw-w64-vulkan-loader"
+# wait_for_repo = true
+
+# Wave 3 leaf (only valid if spirv-cross uses the same version scheme as
+# spirv-tools rather than a separate date/tag scheme)
+[[constraints]]
+packages = ["mingw-w64-spirv-cross"]
+not_ahead_of = "mingw-w64-spirv-tools"
+# wait_for_repo = true
+
+# Wave 3 convergence: vulkan-validation-layers waits on both branches
+[[constraints]]
+packages = ["mingw-w64-vulkan-validation-layers"]
+not_ahead_of = "mingw-w64-vulkan-utility-libraries"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-vulkan-validation-layers"]
+not_ahead_of = "mingw-w64-spirv-tools"
+# wait_for_repo = true
+
+# -----------------------------------------------------------------------------
+# Optional ABI rebuilds (uncomment only if CI flags broken DLL/header revdeps
+# after a bump, since not_ahead_of cannot gate differently versioned packages)
+# -----------------------------------------------------------------------------
+
+# [[rebuilds]]
+# package = "mingw-w64-spirv-tools"
+# when = "any"
+# rebuild = [
+#   "mingw-w64-glslang",
+#   "mingw-w64-shaderc",
+#   "mingw-w64-spirv-cross",
+#   "mingw-w64-spirv-llvm-translator",
+#   "mingw-w64-vulkan-validation-layers",
+# ]
+# reason = "spirv-tools ABI/API changes can require downstream rebuilds"
+
+# [[rebuilds]]
+# package = "mingw-w64-glslang"
+# when = "major"
+# rebuild = [
+#   "mingw-w64-shaderc",
+#   "mingw-w64-spirv-cross",
+#   "mingw-w64-vulkan-validation-layers",
+# ]
+# reason = "glslang major bumps break dependent shader/validation builds"
