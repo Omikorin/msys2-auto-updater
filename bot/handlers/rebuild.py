@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 from typing import Any
 
 from bot.handlers.base import register
+from bot.handlers.common import check_syntax
 from bot.models import PkgInfo, UpdateResult
 
 _PKGREL_INT = re.compile(r"^(pkgrel=)(['\"]?)(\d+)(\2)(.*)$", re.MULTILINE)
@@ -22,7 +22,7 @@ class RebuildHandler:
         extra_env: dict[str, str],
         pkgs: dict[str, PkgInfo] | None = None,
         dir_prefix: str = "",
-        config: dict[str, Any] | None = None
+        config: dict[str, Any] | None = None,
     ) -> UpdateResult:
         pb = pkg_dir / "PKGBUILD"
         text = pb.read_text(encoding="utf-8")
@@ -35,12 +35,9 @@ class RebuildHandler:
         new_text = _PKGREL_INT.sub(rf"\g<1>\g<2>{next_rel}\g<4>\g<5>", text, count=1)
         pb.write_text(new_text, encoding="utf-8")
 
-        syn = subprocess.run(
-            ["bash", "-n", str(pb)], check=False, capture_output=True, text=True
-        )
-        if syn.returncode != 0:
-            return UpdateResult(False, f"bash -n failed: {syn.stderr.strip()}")
-
+        err = check_syntax(pb)
+        if err is not None:
+            return UpdateResult(False, err)
         return UpdateResult(True, f"bumped pkgrel to {next_rel} for rebuild")
 
 

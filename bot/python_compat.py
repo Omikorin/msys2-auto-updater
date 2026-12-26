@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from packaging.markers import Marker
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
 
+from bot.http import USER_AGENT
 from bot.models import Candidate, PkgInfo, SkippedItem
 
 log = logging.getLogger(__name__)
@@ -23,25 +23,6 @@ _DEP_OP_RE = re.compile(r"[<>=!~].*$")
 _PREFIX_RE = re.compile(r"^\$\{?MINGW_PACKAGE_PREFIX\}?-")
 _ARCHIVE_SUFFIXES = (".tar.gz", ".tgz", ".tar.xz", ".tar.bz2", ".zip")
 _PEP517_FRONTENDS = {"build", "installer", "pip", "gpep517"}
-
-
-# build-time packages that don't always follow a 1:1 python-<name> mapping
-_BUILD_DEP_ALIASES = {
-    "wheel": "wheel",
-    "setuptools": "setuptools",
-    "setuptools-scm": "setuptools-scm",
-    "flit-core": "flit-core",
-    "hatchling": "hatchling",
-    "poetry-core": "poetry-core",
-    "pdm-backend": "pdm-backend",
-    "uv-build": "uv-build",
-    "meson-python": "meson-python",
-    "scikit-build-core": "scikit-build-core",
-    "maturin": "maturin",
-    "cython": "cython",
-    "cmake": "cmake",
-    "ninja": "ninja",
-}
 
 
 def _is_doc_package(pkg_dir: str) -> bool:
@@ -107,7 +88,7 @@ class PyPICache:
             r = requests.get(
                 f"https://pypi.org/pypi/{pypi_name}/{ver}/json",
                 timeout=15,
-                headers={"User-Agent": "msys2-auto-updater/1.0"},
+                headers={"User-Agent": USER_AGENT},
             )
             if r.status_code == 404:
                 self._cache[key] = None
@@ -146,12 +127,22 @@ def _active_requirements(raw_reqs: list[str], env: dict[str, str]) -> list[Requi
             if "extra" in str(req.marker):
                 continue
             try:
-                if not Marker(str(req.marker)).evaluate(env):
+                if not req.marker.evaluate(env):
                     continue
             except Exception:
                 continue
         out.append(req)
     return out
+
+
+def _find_requirement(
+    info: dict[str, Any], dep_norm: str, env: dict[str, str]
+) -> Requirement | None:
+    """Return the first active requires_dist entry for a normalized package name."""
+    for req in _active_requirements(info.get("requires_dist") or [], env):
+        if norm_pypi(req.name) == dep_norm:
+            return req
+    return None
 
 
 def check_repo_python_compat(
@@ -171,13 +162,13 @@ def check_repo_python_compat(
 
     # reverse-dependency map: pkg_dir -> list of PkgInfo that depend on it
     rev_deps: dict[str, list[PkgInfo]] = defaultdict(list)
-    for pkg in pkgs.values():
-        if _is_doc_package(pkg.pkg_dir):
+    for dependent in pkgs.values():
+        if _is_doc_package(dependent.pkg_dir):
             continue
-        for dep in pkg.depends:
+        for dep in dependent.depends:
             target = _dep_to_pkg_dir(dep, dir_prefix)
             if target in pkgs:
-                rev_deps[target].append(pkg)
+                rev_deps[target].append(dependent)
 
     by_dir = {c.pkg_dir: c for c in candidates}
     skipped: list[SkippedItem] = []
@@ -198,15 +189,7 @@ def check_repo_python_compat(
         if req_py:
             try:
                 if py_ver not in SpecifierSet(req_py):
-                    skipped.append(
-                        SkippedItem(
-                            pkg_dir,
-                            cand.old_ver,
-                            cand.new_ver,
-                            cand.source,
-                            f"requires_python:{req_py}",
-                        )
-                    )
+                    skipped.append(cand.skip(f"requires_python:{req_py}"))
                     del by_dir[pkg_dir]
                     continue
             except InvalidSpecifier:
@@ -237,9 +220,7 @@ def check_repo_python_compat(
                     break
 
         if reason:
-            skipped.append(
-                SkippedItem(pkg_dir, cand.old_ver, cand.new_ver, cand.source, reason)
-            )
+            skipped.append(cand.skip(reason))
             del by_dir[pkg_dir]
 
     # reverse check: does any repo package pin an upper bound broken by cand.new_ver?
@@ -259,14 +240,7 @@ def check_repo_python_compat(
             if not rinfo:
                 continue
 
-            pin = next(
-                (
-                    r
-                    for r in _active_requirements(rinfo.get("requires_dist") or [], env)
-                    if norm_pypi(r.name) == cand_norm
-                ),
-                None,
-            )
+            pin = _find_requirement(rinfo, cand_norm, env)
             if pin is None or not str(pin.specifier) or new_v in pin.specifier:
                 continue
 
@@ -275,18 +249,7 @@ def check_repo_python_compat(
             if rcand:
                 new_rinfo = cache.get_info(rpkg.pypi_name, rcand.new_ver)
                 new_pin = (
-                    next(
-                        (
-                            r
-                            for r in _active_requirements(
-                                new_rinfo.get("requires_dist") or [], env
-                            )
-                            if norm_pypi(r.name) == cand_norm
-                        ),
-                        None,
-                    )
-                    if new_rinfo
-                    else None
+                    _find_requirement(new_rinfo, cand_norm, env) if new_rinfo else None
                 )
                 if new_pin is None or new_v in new_pin.specifier:
                     inferred_reqs[pkg_dir].add(rpkg.pkg_dir)
@@ -296,9 +259,7 @@ def check_repo_python_compat(
             break
 
         if reason:
-            skipped.append(
-                SkippedItem(pkg_dir, cand.old_ver, cand.new_ver, cand.source, reason)
-            )
+            skipped.append(cand.skip(reason))
             del by_dir[pkg_dir]
 
     return list(by_dir.values()), skipped, dict(inferred_reqs)
@@ -371,7 +332,7 @@ def verify_downloaded_sdist_pyproject(
     if existing_make & _PEP517_FRONTENDS:
         build_reqs = data.get("build-system", {}).get("requires") or []
         for req in _active_requirements(build_reqs, env):
-            dep_norm = _BUILD_DEP_ALIASES.get(norm_pypi(req.name), norm_pypi(req.name))
+            dep_norm = norm_pypi(req.name)
             # non-Python build tools like cmake/ninja live directly in makedepends
             if dep_norm not in existing_make:
                 return f"pyproject_new_build_dep:{req.name}"

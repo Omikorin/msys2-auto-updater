@@ -5,6 +5,7 @@ from typing import Any
 
 import requests
 
+from bot.http import USER_AGENT
 from bot.models import Candidate, PkgInfo
 
 log = logging.getLogger(__name__)
@@ -38,9 +39,7 @@ def discover(
     pkgs: dict[str, PkgInfo],
     repo_cfg: dict[str, Any],
 ) -> list[Candidate]:
-    resp = requests.get(
-        API_URL, timeout=30, headers={"User-Agent": "msys2-auto-updater/1.0"}
-    )
+    resp = requests.get(API_URL, timeout=30, headers={"User-Agent": USER_AGENT})
     resp.raise_for_status()
     records = _extract_records(resp.json())
     if not records:

@@ -34,14 +34,14 @@ def _read_commit_var(pkg: PkgInfo, var_name: str) -> str | None:
     return m.group(1) if m else None
 
 
-def _ls_remote_head(repo_url: str, branch: str) -> str | None:
-    proc = subprocess.run(
-        ["git", "ls-remote", repo_url, f"refs/heads/{branch}"],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=60,
+def _git(*args: str, timeout: int | None = None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args], check=False, capture_output=True, text=True, timeout=timeout
     )
+
+
+def _ls_remote_head(repo_url: str, branch: str) -> str | None:
+    proc = _git("ls-remote", repo_url, f"refs/heads/{branch}", timeout=60)
     if proc.returncode != 0:
         log.warning(
             "git_snapshot: ls-remote failed for %s (%s): %s",
@@ -57,18 +57,54 @@ def _ls_remote_head(repo_url: str, branch: str) -> str | None:
     return None
 
 
+def _clone_bare(repo_url: str, branch: str, bare_dir: Path) -> Path | None:
+    proc = _git(
+        "clone",
+        "--bare",
+        "--filter=blob:none",
+        "--branch",
+        branch,
+        repo_url,
+        str(bare_dir),
+        timeout=300,
+    )
+    if proc.returncode != 0:
+        log.warning(
+            "git_snapshot: clone failed for %s: %s", repo_url, proc.stderr.strip()
+        )
+        return None
+    return bare_dir
+
+
+def _commits_ahead(
+    bare_dir: Path, old_commit: str, head_sha: str, group: str, branch: str
+) -> int | None:
+    """Count commits between old_commit and head_sha; None if it cannot be determined."""
+    repo = ("-C", str(bare_dir))
+    ancestor = _git(*repo, "merge-base", "--is-ancestor", old_commit, head_sha)
+    if ancestor.returncode != 0:
+        log.warning(
+            "git_snapshot: %s old commit %s is not an ancestor of %s/%s; skipping",
+            group,
+            old_commit[:10],
+            branch,
+            head_sha[:10],
+        )
+        return None
+    count = _git(*repo, "rev-list", "--count", f"{old_commit}..{head_sha}")
+    return int(count.stdout.strip()) if count.returncode == 0 else None
+
+
 def _format_describe_pkgver(
     bare_dir: Path,
     commit: str,
     tag_prefix: str = "v",
     abbrev: int | None = None,
 ) -> str | None:
-    cmd = ["git", "-C", str(bare_dir), "describe", "--long"]
-    if abbrev is not None:
-        cmd.append(f"--abbrev={abbrev}")
-    cmd.append(commit)
-
-    proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=60)
+    abbrev_args = [] if abbrev is None else [f"--abbrev={abbrev}"]
+    proc = _git(
+        "-C", str(bare_dir), "describe", "--long", *abbrev_args, commit, timeout=60
+    )
     if proc.returncode != 0:
         log.warning(
             "git_snapshot: git describe failed for %s: %s",
@@ -143,77 +179,16 @@ def discover(
                 continue
 
             if key not in clone_cache:
-                bare_dir = tmp_root / f"repo-{len(clone_cache)}.git"
-                proc = subprocess.run(
-                    [
-                        "git",
-                        "clone",
-                        "--bare",
-                        "--filter=blob:none",
-                        "--branch",
-                        branch,
-                        repo_url,
-                        str(bare_dir),
-                    ],
-                    check=False,
-                    capture_output=True,
-                    text=True,
-                    timeout=300,
+                clone_cache[key] = _clone_bare(
+                    repo_url, branch, tmp_root / f"repo-{len(clone_cache)}.git"
                 )
-                if proc.returncode != 0:
-                    log.warning(
-                        "git_snapshot: clone failed for %s: %s",
-                        repo_url,
-                        proc.stderr.strip(),
-                    )
-                    clone_cache[key] = None
-                else:
-                    clone_cache[key] = bare_dir
-
             bare_dir = clone_cache[key]
             if bare_dir is None:
                 continue
 
-            anc = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(bare_dir),
-                    "merge-base",
-                    "--is-ancestor",
-                    old_commit,
-                    head_sha,
-                ],
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-            if anc.returncode != 0:
-                log.warning(
-                    "git_snapshot: %s old commit %s is not an ancestor of %s/%s; skipping",
-                    gname,
-                    old_commit[:10],
-                    branch,
-                    head_sha[:10],
-                )
+            ahead = _commits_ahead(bare_dir, old_commit, head_sha, gname, branch)
+            if ahead is None:
                 continue
-
-            cnt_proc = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(bare_dir),
-                    "rev-list",
-                    "--count",
-                    f"{old_commit}..{head_sha}",
-                ],
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-            if cnt_proc.returncode != 0:
-                continue
-            ahead = int(cnt_proc.stdout.strip())
             if ahead < min_commits:
                 log.info(
                     "git_snapshot: %s is %d commits ahead (min_commits=%d); skipping",

@@ -8,7 +8,9 @@ from typing import Any
 import requests
 
 from bot.handlers.base import register
+from bot.handlers.common import set_commit_var
 from bot.handlers.standard import StandardHandler
+from bot.http import USER_AGENT
 from bot.models import PkgInfo, UpdateResult
 
 _SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
@@ -18,7 +20,7 @@ def _fetch_submodule_sha(repo: str, sub_path: str, tag: str) -> tuple[str | None
     url = f"https://api.github.com/repos/{repo}/contents/{sub_path.lstrip('/')}"
     headers = {
         "Accept": "application/vnd.github+json",
-        "User-Agent": "msys2-auto-updater/1.0",
+        "User-Agent": USER_AGENT,
     }
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:
@@ -78,18 +80,13 @@ class GitHubSubmoduleHandler:
             if sha is None:
                 return UpdateResult(False, err)
 
-            pat = re.compile(
-                rf"^({re.escape(var_name)}=)(['\"]?)([0-9a-fA-F]{{7,40}})(\2)(.*)$",
-                re.MULTILINE,
-            )
-            m = pat.search(text)
-            if not m:
+            replaced = set_commit_var(text, var_name, sha)
+            if replaced is None:
                 return UpdateResult(
                     False, f"could not locate {var_name}=<hex> assignment in PKGBUILD"
                 )
-            old_sha = m.group(3)
+            text, old_sha = replaced
             if old_sha != sha:
-                text = pat.sub(rf"\g<1>\g<2>{sha}\g<4>\g<5>", text, count=1)
                 notes.append(f"{var_name}: {old_sha[:8]} -> {sha[:8]}")
             else:
                 notes.append(f"{var_name}: unchanged ({sha[:8]})")

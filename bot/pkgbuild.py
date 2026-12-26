@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from bot.models import PkgInfo
@@ -21,37 +22,25 @@ _NAMED_COMMIT_VAR_RE = re.compile(
 _ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.+)$", re.MULTILINE)
 
 
+def var_ref_regex(names: Iterable[str]) -> re.Pattern[str]:
+    """Match `$name` or `${name...}` for any of the given shell variables."""
+    alternatives = "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in names)
+    return re.compile(rf"\$(?:{alternatives})")
+
+
 def _pkgver_var_regex(text: str) -> re.Pattern[str]:
+    """Match references to pkgver or to any variable derived from it."""
     derived = {"pkgver"}
     assignments = _ASSIGN_RE.findall(text)
-    changed = True
-    while changed:
-        changed = False
-        var_re = re.compile(
-            r"\$(?:"
-            + "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in derived)
-            + r")"
-        )
-        for var_name, rhs in assignments:
-            if var_name not in derived and var_re.search(rhs):
-                derived.add(var_name)
-                changed = True
-
-    return re.compile(
-        r"\$(?:"
-        + "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in derived)
-        + r")"
-    )
+    while True:
+        var_re = var_ref_regex(derived)
+        new = {name for name, rhs in assignments if var_re.search(rhs)} - derived
+        if not new:
+            return var_re
+        derived |= new
 
 
-def _source_uses_pkgver(text: str, sources: list[str]) -> bool:
-    if not sources:
-        return True
-    var_re = _pkgver_var_regex(text)
-    return any(var_re.search(s) for s in sources)
-
-
-def _is_tag_pinned_git_release(text: str, sources: list[str]) -> bool:
+def _is_tag_pinned_git_release(sources: list[str], pkgver_re: re.Pattern[str]) -> bool:
     """True when every git+ source is pinned to a #tag= derived from pkgver."""
     git_urls = [
         raw.split("::", 1)[-1]
@@ -61,12 +50,11 @@ def _is_tag_pinned_git_release(text: str, sources: list[str]) -> bool:
     if not git_urls:
         return False
 
-    var_re = _pkgver_var_regex(text)
     for url in git_urls:
         if "#tag=" not in url:
             return False
         tag_part = url.split("#tag=", 1)[1].split("?", 1)[0]
-        if not var_re.search(tag_part):
+        if not pkgver_re.search(tag_part):
             return False
     return True
 
@@ -83,32 +71,11 @@ def _find_pinned_commit_vars(text: str) -> list[str]:
     return list(found)
 
 
-def _source_uses_pkgver(text: str, sources: list[str]) -> bool:
+def _source_uses_pkgver(sources: list[str], pkgver_re: re.Pattern[str]) -> bool:
     """Return True if any source=() entry references pkgver directly or via a derived var."""
     if not sources:
         return True  # don't false-positive on arch-specific source_*=() arrays
-
-    derived = {"pkgver"}
-    assignments = _ASSIGN_RE.findall(text)
-    changed = True
-    while changed:
-        changed = False
-        var_re = re.compile(
-            r"\$(?:"
-            + "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in derived)
-            + r")"
-        )
-        for var_name, rhs in assignments:
-            if var_name not in derived and var_re.search(rhs):
-                derived.add(var_name)
-                changed = True
-
-    var_re = re.compile(
-        r"\$(?:"
-        + "|".join(rf"{re.escape(v)}\b|\{{{re.escape(v)}\b" for v in derived)
-        + r")"
-    )
-    return any(var_re.search(s) for s in sources)
+    return any(pkgver_re.search(s) for s in sources)
 
 
 def _strip_quotes(val: str) -> str:
@@ -118,7 +85,7 @@ def _strip_quotes(val: str) -> str:
     return val
 
 
-def _extract_array(text: str, name: str) -> list[str]:
+def extract_array(text: str, name: str) -> list[str]:
     pat = _ARRAY_RE_CACHE.get(name)
     if pat is None:
         pat = re.compile(rf"^\s*{re.escape(name)}=\((.*?)\)", re.MULTILINE | re.DOTALL)
@@ -159,12 +126,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
             pkgver = _strip_quotes(v)
         elif k == "pkgrel" and not pkgrel:
             pkgrel = _strip_quotes(v)
-        elif (
-            k == "msys2_repository_url"
-            and repo_url is None
-            or k == "url"
-            and repo_url is None
-        ):
+        elif k in ("msys2_repository_url", "url") and repo_url is None:
             repo_url = _strip_quotes(v)
 
     if not pkgver:
@@ -178,13 +140,11 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         if p.is_file() and p.suffix in (".patch", ".diff")
     )
 
-    refs = _extract_array(text, "msys2_references")
-    sources = _extract_array(text, "source")
-    depends = _extract_array(text, "depends")
-    makedepends = _extract_array(text, "makedepends")
-    pinned_commit_vars = _find_pinned_commit_vars(text)
-    source_uses_pkgver = _source_uses_pkgver(text, sources)
-    git_tag_pinned=_is_tag_pinned_git_release(text, sources)
+    refs = extract_array(text, "msys2_references")
+    sources = extract_array(text, "source")
+    depends = extract_array(text, "depends")
+    makedepends = extract_array(text, "makedepends")
+    pkgver_re = _pkgver_var_regex(text)
 
     return PkgInfo(
         pkg_dir=pkg_dir_path.name,
@@ -199,10 +159,9 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         source_urls=sources,
         depends=depends,
         makedepends=makedepends,
-        pinned_commit_vars=pinned_commit_vars,
-        source_uses_pkgver=source_uses_pkgver,
-        git_tag_pinned=git_tag_pinned,
-        raw_text=text,
+        pinned_commit_vars=_find_pinned_commit_vars(text),
+        source_uses_pkgver=_source_uses_pkgver(sources, pkgver_re),
+        git_tag_pinned=_is_tag_pinned_git_release(sources, pkgver_re),
     )
 
 
