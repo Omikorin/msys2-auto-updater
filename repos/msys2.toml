@@ -22,9 +22,48 @@ open_as_draft = true
 providers = ["msys2_api", "nvchecker"]
 nvchecker_scope = "all"
 
-# [groups]
-# Example:
-# autotools = ["autoconf", "automake-wrapper"]
+### LOCKSTEP GROUPS
+
+[groups.mingw-w64-cross-clang]
+mode = "lockstep"
+propagate_version = true
+handler = "shared_tarball"
+primary = "mingw-w64-cross-compiler-rt"
+members = [
+  "mingw-w64-cross-compiler-rt",
+  "mingw-w64-cross-clang",
+]
+
+[groups.mingw-w64-cross-clang-runtime]
+mode = "lockstep"
+handler = "git_snapshot"
+primary = "mingw-w64-cross-clang-headers"
+propagate_version = true
+repo_url = "https://git.code.sf.net/p/mingw-w64/mingw-w64"
+branch = "master"
+min_commits = 30
+commit_var = "_commit"
+max_patches = 15
+members = [
+  "mingw-w64-cross-clang-headers",
+  "mingw-w64-cross-clang-crt",
+]
+
+[groups.mingw-w64-cross-runtime]
+mode = "lockstep"
+handler = "git_snapshot"
+primary = "mingw-w64-cross-headers"
+propagate_version = true
+repo_url = "https://git.code.sf.net/p/mingw-w64/mingw-w64"
+branch = "master"
+min_commits = 30
+commit_var = "_commit"
+max_patches = 15
+members = [
+  "mingw-w64-cross-headers",
+  "mingw-w64-cross-crt",
+  "mingw-w64-cross-winpthreads",
+]
 
 [handlers]
 
