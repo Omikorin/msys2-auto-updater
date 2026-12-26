@@ -65,6 +65,21 @@ members = [
   "mingw-w64-cross-winpthreads",
 ]
 
+[groups.msys2-w32api]
+mode = "lockstep"
+handler = "git_snapshot"
+primary = "msys2-w32api-headers"
+propagate_version = true
+repo_url = "https://git.code.sf.net/p/mingw-w64/mingw-w64"
+branch = "master"
+min_commits = 30
+commit_var = "_commit"
+max_patches = 15
+members = [
+  "msys2-w32api-headers",
+  "msys2-w32api-runtime",
+]
+
 [handlers]
 
 [ignore]
