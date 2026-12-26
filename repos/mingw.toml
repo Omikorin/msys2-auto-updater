@@ -225,3 +225,5 @@ globs = [
 "mingw-w64-libsixel" = "tarball needs a check"
 "mingw-w64-json-c" = "bad versioning probably"
 "mingw-w64-mdloader" = "tag 1.05 is invalid"
+"mingw-w64-glibmm" = "glibmm locked at 2.66.10"
+"mingw-w64-glibmm-2.68" = "actually glib at 2.90.0, issue reported"
