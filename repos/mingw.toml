@@ -179,6 +179,12 @@ package = "mingw-w64-wasmtime"
 when = "major"  # "any" | "patch" | "minor" | "major"
 rebuild = ["mingw-w64-tree-sitter"]
 
+[[rebuilds]]
+package = "mingw-w64-wolfssl"
+when = "any"
+rebuild = ["mingw-w64-nng"]
+reason = "wolfSSL bumps libwolfssl-<N>.dll SOVERSION even on patch releases"
+
 [[constraints]]
 package = "mingw-w64-python-astroid"
 when = "minor"  # "any" | "patch" | "minor" | "major" (triggers at >= this bump level)
