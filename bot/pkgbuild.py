@@ -305,6 +305,7 @@ def parse_pkgbuild(pkg_dir_path: Path) -> PkgInfo | None:
         source_urls=sources,
         depends=depends,
         makedepends=makedepends,
+        variables=variables,
         pinned_commit_vars=_find_pinned_commit_vars(text),
         source_uses_pkgver=_source_uses_pkgver(sources, pkgver_re),
         git_tag_pinned=_is_tag_pinned_git_release(sources, pkgver_re),

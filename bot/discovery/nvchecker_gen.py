@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from bot.models import Candidate, PkgInfo, short_name
+from bot.pkgbuild import expand_variables
 
 log = logging.getLogger(__name__)
 
@@ -18,7 +19,7 @@ _GH_RE = re.compile(r"https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)")
 _GL_RE = re.compile(
     r"https?://(gitlab\.com|gitlab\.gnome\.org|gitlab\.freedesktop\.org)/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)"
 )
-_CPAN_RE = re.compile(r"cpan\.org/authors/id/.+/([A-Za-z0-9_.-]+)-\$\{?pkgver\}?")
+_CPAN_RE = re.compile(r"cpan\.org/authors/id/.+/([A-Za-z0-9_.-]+)-v?\$\{?pkgver\}?")
 
 
 def _toml_quote(s: str) -> str:
@@ -38,6 +39,10 @@ def _infer_nvchecker_entry(pkg: PkgInfo) -> dict[str, Any] | None:
                     "source": "cratesio",
                     "cratesio": purl.removeprefix("pkg:cargo/"),
                 }
+            if purl.startswith("pkg:cpan/"):
+                # pkg:cpan/<AUTHOR>/<Distribution>
+                dist = purl.rstrip("/").rsplit("/", 1)[-1].replace("::", "-")
+                return {"source": "cpan", "cpan": dist}
             if purl.startswith("pkg:github/"):
                 slug = purl.removeprefix("pkg:github/").rstrip("/")
                 return {"source": "github", "github": slug, "use_max_tag": True}
@@ -51,8 +56,10 @@ def _infer_nvchecker_entry(pkg: PkgInfo) -> dict[str, Any] | None:
     if pkg.repo_url:
         urls.append(pkg.repo_url)
 
+    # keep ${pkgver} itself, it marks where the name ends in CPAN file names
+    variables = {k: v for k, v in pkg.variables.items() if k != "pkgver"}
     for raw in urls:
-        url = raw.split("::", 1)[-1]
+        url = expand_variables(raw.split("::", 1)[-1], variables)
         m = _CPAN_RE.search(url)
         if m:
             return {"source": "cpan", "cpan": m.group(1)}

@@ -26,6 +26,7 @@ class PkgInfo:
     depends: list[str] = field(default_factory=list)
     makedepends: list[str] = field(default_factory=list)
     pinned_commit_vars: list[str] = field(default_factory=list)
+    variables: dict[str, str] = field(default_factory=dict)
     source_uses_pkgver: bool = True
     git_tag_pinned: bool = False
 
