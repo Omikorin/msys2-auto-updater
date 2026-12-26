@@ -7,7 +7,7 @@ from typing import Any
 from packaging.version import InvalidVersion, Version
 
 from bot.discovery.git_snapshot import get_snapshot_members
-from bot.models import Candidate, SkippedItem
+from bot.models import Candidate, PkgInfo, SkippedItem
 
 
 def is_ignored(pkg_dir: str, rules: dict[str, Any]) -> bool:
@@ -125,3 +125,48 @@ def filter_candidates(
         kept.append(c)
 
     return kept, skipped
+
+
+def propagate_lockstep(
+    kept: list[Candidate],
+    rules: dict[str, Any],
+    attempted: dict[str, Any],
+    open_pr_pkgs: set[str],
+    pkgs: dict[str, PkgInfo],
+) -> tuple[list[Candidate], list[SkippedItem]]:
+    """Give lagging members of `propagate_version` groups the version of their peers.
+
+    The added candidates go through the same filters as discovered ones, so a member
+    that may not be updated is reported as skipped instead of being forced along.
+    """
+    by_dir = {c.pkg_dir: c for c in kept}
+    missing: list[Candidate] = []
+    for group_name, gcfg in rules.get("groups", {}).items():
+        # git_snapshot discovery already emits a candidate for every member
+        if (
+            gcfg.get("mode") != "lockstep"
+            or not gcfg.get("propagate_version", False)
+            or gcfg.get("handler") == "git_snapshot"
+        ):
+            continue
+        members = gcfg.get("members", [])
+        targets = {by_dir[m].new_ver for m in members if m in by_dir}
+        if len(targets) != 1:
+            continue
+        target_ver = targets.pop()
+        for m in members:
+            pkg = pkgs.get(m)
+            if m in by_dir or pkg is None or pkg.pkgver == target_ver:
+                continue
+            missing.append(
+                Candidate(
+                    pkg_dir=m,
+                    old_ver=pkg.pkgver,
+                    new_ver=target_ver,
+                    source=f"lockstep:{group_name}",
+                    pkg=pkg,
+                )
+            )
+
+    added, skipped = filter_candidates(missing, rules, attempted, open_pr_pkgs)
+    return [*kept, *added], skipped

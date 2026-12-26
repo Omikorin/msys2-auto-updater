@@ -289,8 +289,6 @@ class _PlanBuilder:
             return [], f"lockstep_version_mismatch:{group_name}"
 
         target_ver = present[0].new_ver
-        ref_cand = next((c for c in present if c.meta), present[0])
-        propagate = bool(gcfg.get("propagate_version", False))
         holds = self.rules.get("hold", {})
         items: list[Candidate] = []
 
@@ -311,18 +309,8 @@ class _PlanBuilder:
                 return [], f"lockstep_missing_dir:{m}"
             if pkg.pkgver == target_ver:
                 continue  # already up to date on master
-            if not propagate:
-                return [], f"lockstep_incomplete:{m}"
-            items.append(
-                Candidate(
-                    pkg_dir=m,
-                    old_ver=pkg.pkgver,
-                    new_ver=target_ver,
-                    source=f"lockstep:{group_name}",
-                    pkg=pkg,
-                    meta=dict(ref_cand.meta),
-                )
-            )
+            # propagate_lockstep already added every member that may be updated
+            return [], f"lockstep_incomplete:{m}"
         return items, None
 
     # soft groups (bundle when 2+ members are outdated; singletons fall through)
