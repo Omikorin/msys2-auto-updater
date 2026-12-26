@@ -9,6 +9,7 @@ import pytest
 
 from bot.discovery import nvchecker_gen
 from bot.models import PkgInfo
+from bot.versions import VersionRule
 from builders import make_pkg
 from harness import Tools
 
@@ -112,6 +113,18 @@ def test_scope_ignored_and_overrides_select_the_packages(tools: Tools, tmp_path:
 
     nvchecker_gen.discover(pkgs, tmp_path / "none.toml", {"found"}, scope="all")
     assert set(tomllib.loads(seen.read_text())) == {"__config__", *pkgs}
+
+
+def test_version_rules_filter_tags_in_every_scope(tools: Tools) -> None:
+    seen = add_nvchecker(tools, {"locked": "1.3.9"})
+    pkgs = {**github_pkgs("locked", "found"), "pypi": make_pkg("pypi", msys2_references=["purl: pkg:pypi/x"])}
+    rules = {"locked": VersionRule(series="1.3"), "pypi": VersionRule(series="1")}
+    found = nvchecker_gen.discover(pkgs, None, {"locked", "found"}, version_rules=rules)
+    config = tomllib.loads(seen.read_text())
+    assert set(config) == {"__config__", "locked", "pypi"}
+    assert config["locked"]["include_regex"] == rules["locked"].tag_regex()
+    assert "include_regex" not in config["pypi"]  # only tag lists can be filtered
+    assert [c.new_ver for c in found] == ["1.3.9"]
 
 
 def test_does_not_run_without_packages(tools: Tools) -> None:

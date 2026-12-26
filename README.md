@@ -62,7 +62,8 @@ Each run goes through five steps:
 │   ├── pkgbuild.py     # PKGBUILD parsing helpers
 │   ├── planner.py      # Constraints, rebuilds, grouping, and batching
 │   ├── python_compat.py# Python dependency/sdist compatibility checks
-│   └── summary.py      # GitHub Actions step summary output
+│   ├── summary.py      # GitHub Actions step summary output
+│   └── versions.py     # Version rules
 ├── repos/
 │   ├── mingw.toml      # Global settings and small groups for MINGW-packages
 │   ├── mingw.d/        # Drop-in files, one per package stack (Qt, KF6, GTK, ...)
@@ -81,6 +82,10 @@ Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`. Rules f
 - **`[ignore]` and `[hold]`**
 
   Skip packages matching `globs = [...]`, or pause a specific package for a while with a reason.
+
+- **`[versions]`**
+
+  Limits which upstream versions a package may follow: `series = "1.3"` allows only `1.3.x`, `even_minor = true` skips unstable GNOME-style releases like `4.25.x`. The newest allowed version is looked up with `nvchecker`, so patch releases are still found when a newer series exists.
 
 - **`[limits]`**
 
@@ -104,7 +109,7 @@ Every `repos/<repo>.d/*.toml` is merged into `repos/<repo>.toml` before anything
 
 | Section | Behavior |
 | --- | --- |
-| `[groups.*]`, `[hold]` | Merged; the same group or package in two files is an error |
+| `[groups.*]`, `[hold]`, `[versions]` | Merged; the same group or package in two files is an error |
 | `[[constraints]]`, `[[rebuilds]]` | Concatenated in file name order |
 | `[ignore].globs` | Appended without duplicates |
 | `[repo]`, `[limits]`, `[discovery]`, `[handlers]` | Only allowed in the base file |
@@ -144,6 +149,11 @@ packages = [
   "mingw-w64-cross-clang",
 ]
 not_ahead_of = "llvm"
+
+# Stay on 1.3.x, and skip unstable odd minor releases of GTK
+[versions]
+"mingw-w64-fltk1.3" = { series = "1.3" }
+"mingw-w64-gtk4" = { even_minor = true }
 
 # Rebuild nng whenever wolfSSL updates
 [[rebuilds]]

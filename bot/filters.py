@@ -8,6 +8,7 @@ from packaging.version import InvalidVersion, Version
 
 from bot.discovery.git_snapshot import get_snapshot_members
 from bot.models import Candidate, PkgInfo, SkippedItem
+from bot.versions import get_version_rules
 
 
 def is_ignored(pkg_dir: str, rules: dict[str, Any]) -> bool:
@@ -32,6 +33,7 @@ def filter_candidates(
     allow_major_globs = list(limits.get("allow_major_globs", []))
 
     snapshot_members = get_snapshot_members(rules)
+    version_rules = get_version_rules(rules)
     group_max_patches: dict[str, int] = {}
     for gcfg in rules.get("groups", {}).values():
         if "max_patches" in gcfg:
@@ -102,6 +104,11 @@ def filter_candidates(
 
         if v_new.is_prerelease or v_new.is_devrelease:
             skip(c, "prerelease")
+            continue
+        version_rule = version_rules.get(c.pkg_dir)
+        violation = version_rule.violation(v_new) if version_rule else None
+        if violation:
+            skip(c, violation)
             continue
         if v_new <= v_old:
             skip(c, "not_newer")
