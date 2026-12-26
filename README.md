@@ -17,7 +17,7 @@ Each run goes through five steps:
 
 1. **Discovery (`bot/discovery/`)**
 
-   Looks for new versions via the MSYS2 API (`msys2_api`), `nvchecker` (`nvchecker_gen`, with `repos/nvchecker-overrides.toml`), and tracked git branches (`git_snapshot`). For git snapshots, it checks `git ls-remote` first and only makes a bare clone once per `(repo_url, branch)` when HEAD has moved.
+   Looks for new versions via the MSYS2 API (`msys2_api`), `nvchecker` (`nvchecker_gen`, with `repos/nvchecker-overrides.toml`), tracked git branches (`git_snapshot`), and the HEAD of projects without releases (`git_revision`, for versions like `1.2.r74.ga0918e8`). For git snapshots, it checks `git ls-remote` first and only makes a bare clone once per `(repo_url, branch)` when HEAD has moved.
 
 2. **Filtering (`bot/filters.py`)**
 
@@ -42,6 +42,7 @@ Each run goes through five steps:
 | `standard` | Bumps `pkgver`, resets `pkgrel=1`, runs `updpkgsums`, verifies a checksum changed, and checks Python sdist `pyproject.toml` metadata |
 | `shared_tarball` | Updates packages that share the same upstream tarball without redundant checksum downloads |
 | `git_snapshot` | Computes `<tag>.r<count>.g<short>` from `git describe --long`, rewrites `pkgver`, `pkgrel=1`, and `_commit`, runs `updpkgsums` once on `primary`, and propagates the git source `sha256sum` to siblings |
+| `git_revision` | Moves a package with a version like `r74.ga0918e8` to the newest upstream commit |
 | `github_submodule` | Keeps pinned GitHub submodule commits in sync alongside upstream version bumps |
 | `rebuild` | Bumps `pkgrel` for reverse dependencies triggered by `[[rebuilds]]` rules (e.g. DLL SOVERSION bumps) |
 
@@ -50,8 +51,8 @@ Each run goes through five steps:
 ```text
 .
 ├── bot/
-│   ├── discovery/      # msys2_api, nvchecker_gen, git_snapshot
-│   ├── handlers/       # standard, shared_tarball, git_snapshot, github_submodule, rebuild
+│   ├── discovery/      # msys2_api, nvchecker_gen, git_revision, git_snapshot
+│   ├── handlers/       # standard, shared_tarball, git_snapshot, git_revision, github_submodule, rebuild
 │   ├── config.py       # Loads and merges repos/*.toml
 │   ├── executor.py     # Applies PR plans and runs handlers
 │   ├── filters.py      # Ignore, hold, version, patch, and VCS guards
@@ -89,7 +90,9 @@ Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`. Rules f
 
 - **`[limits]`**
 
-  Sets `batch_size`, `batch_prefixes`, `max_patches_standalone`, `max_patches_batch`, `allow_git_tag_pkgver`, `allow_zero_minor_bump`, and `allow_major_globs`.
+  Sets `batch_size`, `batch_prefixes`, `max_patches_standalone`, `max_patches_batch`, `allow_git_tag_pkgver`, `allow_zero_minor_bump`, `allow_major_globs`, and `git_min_days`.
+
+  Packages with a version like `1.2.r74.ga0918e8` ignore release tags. They are updated to upstream HEAD once it is `git_min_days` (default 30) newer than the pinned commit, and only if the bot can reproduce their current version from that commit. Release updates get PR slots before them.
 
 - **`[groups.<name>]`**
 

@@ -16,10 +16,11 @@ max_patches_standalone = 2
 max_patches_batch = 1
 allow_git_tag_pkgver = true
 allow_zero_minor_bump = false
+git_min_days = 30  # update packages like 1.2.r74.ga0918e8 once upstream is this much ahead
 open_as_draft = true
 
 [discovery]
-providers = ["msys2_api", "nvchecker"]
+providers = ["msys2_api", "nvchecker", "git_revision"]
 nvchecker_scope = "all"
 
 ### LOCKSTEP GROUPS

@@ -23,11 +23,12 @@ def _bump_rank(old_ver: str, new_ver: str) -> int:
     return 1
 
 
-def _risk_sort_key(c: Candidate) -> tuple[int, int, str]:
+def _risk_sort_key(c: Candidate) -> tuple[bool, int, int, str]:
+    """Order for handing out PR slots: releases before git revisions, simple updates first."""
     v_old, v_new = parse_version(c.old_ver), parse_version(c.new_ver)
     is_minor = 1 if v_new.minor != v_old.minor else 0
     patches = c.pkg.patch_count if c.pkg else 99
-    return (patches, is_minor, c.pkg_dir)
+    return (c.source == "git_revision", patches, is_minor, c.pkg_dir)
 
 
 def _rule_targets(rule: dict[str, Any]) -> list[str]:

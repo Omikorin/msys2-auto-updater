@@ -63,6 +63,12 @@ def test_batches_are_split_by_size_and_slots() -> None:
     assert len(plan(cands, limits=limits, slots=1)[0]) == 1
 
 
+def test_releases_are_planned_before_git_revisions() -> None:
+    revision = make_candidate("a", "r9.abcdef2", "r3.abcdef1", source="git_revision")
+    plans, _ = plan([revision, make_candidate("b", pkg=make_pkg("b", patch_count=2))])
+    assert [dirs(p) for p in plans] == [["b"], ["a"]]
+
+
 # constraints
 
 

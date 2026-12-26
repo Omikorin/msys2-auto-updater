@@ -11,7 +11,7 @@ import pytest
 
 from bot import main as bot_main
 from builders import make_rules, write_pkg
-from harness import Checkout, Server, Tools, git
+from harness import Checkout, Server, Tools, commit_all, git, init_repo
 
 A, B = "mingw-w64-a", "mingw-w64-b"
 
@@ -110,6 +110,34 @@ def test_lockstep_skips_are_reported_once(cli: Cli, capsys: pytest.CaptureFixtur
     out = capsys.readouterr().out
     assert out.count("| `mingw-w64-broken` |") == 1
     assert out.count(f"| `{B}` |") == 1
+
+
+def test_packages_that_follow_git_ignore_release_tags(
+    cli: Cli, tmp_path: Path, server: Server, tools: Tools, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = init_repo(tmp_path / "ntldd")
+    pinned = commit_all(project, "one", date="2026-01-01T00:00:00Z")
+    head = commit_all(project, "two", date="2026-03-01T00:00:00Z")
+    name = "mingw-w64-ntldd"
+    write_pkg(
+        cli.checkout.upstream,
+        name,
+        pkgver=f"r1.g{pinned[:7]}",
+        head=f"_commit={pinned}",
+        source=f'"git+file://{project}#commit=$_commit"',
+        tail='pkgver() {\n  printf "r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"\n}',
+    )
+    commit_all(cli.checkout.upstream, "add ntldd")
+    git(cli.checkout.path, "pull", "-q", "origin", "master")
+    server.json("/outofdate", [{"name": name, "version_upstream": "250831"}])
+    tools.add("nvchecker", f"print(json.dumps({{'event': 'updated', 'name': {name!r}, 'version': 'v250831'}}))")
+
+    cli.write_rules(discovery={"providers": ["msys2_api", "nvchecker", "git_revision"]})
+    cli.run()
+    [branch] = cli.checkout.fork_branches()
+    assert f"_commit={head}" in cli.checkout.fork_file(branch, f"{name}/PKGBUILD")
+    assert cli.checkout.fork_log(branch)[-1].endswith(f"r2.g{head[:7]}")
+    assert "250831" not in capsys.readouterr().out
 
 
 def test_crashed_plan_fails_the_run_after_the_summary(
