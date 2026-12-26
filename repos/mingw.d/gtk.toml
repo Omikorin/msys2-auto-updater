@@ -13,8 +13,7 @@
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# Holds (remove these from repos/mingw.toml when adding this drop-in, since
-# load_repo_config rejects duplicate [hold] keys)
+# Holds
 # -----------------------------------------------------------------------------
 
 [hold]
@@ -25,7 +24,6 @@
 
 # -----------------------------------------------------------------------------
 # Groups (all soft mode so holds or staggered patch releases do not block)
-# Remove [groups.gtk4] from repos/mingw.toml when moving it here.
 # -----------------------------------------------------------------------------
 
 # Wave 0 bootstrap cycle (bundles them into one PR when both update together)
