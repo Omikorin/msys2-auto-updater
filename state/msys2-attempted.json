@@ -4,6 +4,12 @@
     "status": "opened",
     "version": "1.12.0"
   },
+  "maturin": {
+    "at": "2026-12-26T17:20:28.553791+00:00",
+    "reason": "pyproject_new_build_dep:setuptools",
+    "status": "failed",
+    "version": "1.17.1"
+  },
   "mingw-w64-cross-clang-crt": {
     "at": "2026-12-26T02:51:18.515010+00:00",
     "status": "opened",
@@ -38,6 +44,11 @@
     "at": "2026-12-26T02:51:18.515010+00:00",
     "status": "opened",
     "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "python-imagesize": {
+    "at": "2026-12-26T17:20:28.553791+00:00",
+    "status": "opened",
+    "version": "2.0.2"
   },
   "python-markdown": {
     "at": "2026-12-25T04:16:28.526865+00:00",
