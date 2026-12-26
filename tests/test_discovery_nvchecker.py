@@ -139,6 +139,12 @@ def test_ignores_noise_unknown_and_current_versions(tools: Tools) -> None:
     assert [c.pkg_dir for c in nvchecker_gen.discover(github_pkgs("a", "b"), None, set())] == ["b"]
 
 
+def test_reports_a_crash(tools: Tools) -> None:
+    tools.add("nvchecker", "sys.exit('Error: No module named packaging')")
+    with pytest.raises(RuntimeError, match="nvchecker failed with exit code 1: Error: No module named packaging"):
+        nvchecker_gen.discover(github_pkgs("a"), None, set())
+
+
 def test_github_token_is_passed_in_a_keyfile(tools: Tools, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GH_TOKEN", "secret")
     add_nvchecker(tools, {})
