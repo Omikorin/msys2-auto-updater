@@ -3,10 +3,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import requests
-
-from bot.http import USER_AGENT
+from bot import http
 from bot.models import Candidate, PkgInfo
+from bot.pkgbuild import update_candidate
 
 log = logging.getLogger(__name__)
 API_URL = "https://packages.msys2.org/api/outofdate"
@@ -39,7 +38,7 @@ def discover(
     pkgs: dict[str, PkgInfo],
     repo_cfg: dict[str, Any],
 ) -> list[Candidate]:
-    resp = requests.get(API_URL, timeout=30, headers={"User-Agent": USER_AGENT})
+    resp = http.get(API_URL)
     resp.raise_for_status()
     records = _extract_records(resp.json())
     if not records:
@@ -75,19 +74,9 @@ def discover(
             continue
 
         # always compare against actual master PKGBUILD version, not cached version_git
-        clean_new = str(new_ver).strip()
-        if clean_new == pkg.pkgver:
-            continue
-
-        candidates.append(
-            Candidate(
-                pkg_dir=pkg_dir,
-                old_ver=pkg.pkgver,
-                new_ver=clean_new,
-                source="msys2_api",
-                pkg=pkg,
-            )
-        )
+        candidate = update_candidate(pkg, str(new_ver).strip(), "msys2_api")
+        if candidate:
+            candidates.append(candidate)
 
     log.info("msys2_api discovered %d candidates", len(candidates))
     return candidates

@@ -3,15 +3,16 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import tomllib
 from pathlib import Path
 from typing import Any
 
-from bot import filters, github_ops, pkgbuild, planner, python_compat
-from bot.discovery import git_snapshot, msys2_api, nvchecker_gen
+from bot import filters, github_ops, pkgbuild, planner, python_compat, selection
+from bot.config import load_repo_config
+from bot.discovery import git_revision, git_snapshot, msys2_api, nvchecker_gen
 from bot.executor import PlanExecutor
 from bot.models import Candidate, PkgInfo
 from bot.summary import write_summary
+from bot.versions import GIT_REVISION_RE, get_version_rules
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("bot.main")
@@ -42,6 +43,14 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Open up to N new PRs regardless of current open PR count or max_open_prs",
     )
+    ap.add_argument(
+        "--packages",
+        type=selection.parse_names,
+        default=[],
+        metavar="NAME[,NAME...]",
+        help="Update only these packages, even if they are on hold, ignored or were tried before. "
+        "Names that belong to another repo are reported and skipped",
+    )
     return ap.parse_args()
 
 
@@ -69,20 +78,32 @@ def _discover(pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: P
     """
     disc_cfg = rules.get("discovery", {})
     providers = disc_cfg.get("providers", ["msys2_api"])
+    ignored_dirs = {d for d in pkgs if filters.is_ignored(d, rules)}
     snapshot_members = git_snapshot.get_snapshot_members(rules)
+    # release tags say nothing about packages that follow a branch
+    revision_dirs = {d for d, p in pkgs.items() if GIT_REVISION_RE.fullmatch(p.pkgver)} - snapshot_members
+    follows_git = snapshot_members | revision_dirs
     found: list[Candidate] = []
 
     if "msys2_api" in providers:
-        found += [c for c in msys2_api.discover(pkgs, rules["repo"]) if c.pkg_dir not in snapshot_members]
+        found += [c for c in msys2_api.discover(pkgs, rules["repo"]) if c.pkg_dir not in follows_git]
 
     if "nvchecker" in providers:
-        ignored_dirs = {d for d in pkgs if filters.is_ignored(d, rules)}
         found += nvchecker_gen.discover(
             pkgs=pkgs,
             overrides_path=overrides_path,
-            already_found={c.pkg_dir for c in found},
+            # versions the PKGBUILD cannot express may just be spelled differently by nvchecker
+            already_found={c.pkg_dir for c in found if c.pkg and pkgbuild.derive_pkg_version(c.pkg, c.upstream_ver)},
             scope=disc_cfg.get("nvchecker_scope", "missing"),
-            ignored_dirs=ignored_dirs | snapshot_members,
+            ignored_dirs=ignored_dirs | follows_git,
+            version_rules=get_version_rules(rules),
+        )
+
+    if "git_revision" in providers:
+        skip_dirs = ignored_dirs | rules.get("hold", {}).keys()
+        found += git_revision.discover(
+            [pkgs[d] for d in sorted(revision_dirs - skip_dirs)],
+            min_days=int(rules["limits"].get("git_min_days", filters.GIT_MIN_DAYS)),
         )
 
     return [*found, *git_snapshot.discover(pkgs, rules)]
@@ -91,14 +112,18 @@ def _discover(pkgs: dict[str, PkgInfo], rules: dict[str, Any], overrides_path: P
 def main() -> None:
     args = _parse_args()
 
-    rules = tomllib.loads(args.rules.read_text(encoding="utf-8"))
+    rules = load_repo_config(args.rules)
     repo_cfg = rules["repo"]
     limits = rules["limits"]
     upstream = repo_cfg["upstream"]
 
     max_open = args.max_prs if args.max_prs is not None else int(limits["max_open_prs"])
     open_prs = github_ops.count_my_open_prs(upstream, include_drafts=bool(limits.get("count_drafts", True)))
-    slots = _compute_slots(upstream, open_prs, max_open, args.new_prs)
+    names: list[str] = args.packages
+    new_prs = args.new_prs
+    if names and new_prs is None and args.max_prs is None:
+        new_prs = len(names)
+    slots = _compute_slots(upstream, open_prs, max_open, new_prs)
 
     if slots == 0 and not args.dry_run:
         write_summary(repo_cfg["name"], False, open_prs, 0, [], [], [], [])
@@ -107,29 +132,38 @@ def main() -> None:
     pkgs = pkgbuild.scan_repo(args.repo)
     open_pr_pkgs = github_ops.list_open_pr_packages(upstream)
     attempted = _load_json(args.state)
+    past_attempts, in_scope = attempted, pkgs
+    if names:
+        scope = selection.with_partners(names, rules, pkgs)
+        rules = selection.relax_rules(rules, names, scope, pkgs)
+        past_attempts, in_scope = {}, {name: pkgs[name] for name in sorted(scope)}
 
-    candidates = _discover(pkgs, rules, args.overrides)
-    kept, skipped = filters.filter_candidates(candidates, rules, attempted, open_pr_pkgs)
+    candidates = _discover(in_scope, rules, args.overrides)
+    kept, skipped = filters.filter_candidates(candidates, rules, past_attempts, open_pr_pkgs)
     kept, skipped = filters.keep_newest(kept, skipped)
-    kept, lockstep_skipped = filters.propagate_lockstep(kept, rules, attempted, open_pr_pkgs, pkgs)
+    kept, lockstep_skipped = filters.propagate_lockstep(kept, rules, past_attempts, open_pr_pkgs, pkgs)
     reported = {(s.pkg_dir, s.new_ver) for s in skipped}
     skipped.extend(s for s in lockstep_skipped if (s.pkg_dir, s.new_ver) not in reported)
     kept, py_skipped, inferred_reqs = python_compat.check_repo_python_compat(
         kept, pkgs=pkgs, dir_prefix=repo_cfg.get("dir_prefix", "")
     )
     skipped.extend(py_skipped)
+    skipped.extend(selection.report_missing(names, [*candidates, *kept], pkgs))
 
     # a dry run previews a full set of PRs regardless of how many are already open
-    preview_full_cap = args.dry_run and args.new_prs is None
+    plan_slots = max_open if args.dry_run and new_prs is None else slots
     plans, plan_skipped = planner.build_plans(
         kept,
         rules,
-        max_open if preview_full_cap else slots,
+        len(kept) if names else plan_slots,
         pkgs=pkgs,
         open_pr_pkgs=open_pr_pkgs,
         inferred_reqs=inferred_reqs,
     )
     skipped.extend(plan_skipped)
+    if names:
+        # a partner is only updated together with a package that was asked for
+        plans = [plan for plan in plans if any(c.pkg_dir in names for c in plan.items)][:plan_slots]
 
     executor = PlanExecutor(
         args.repo,

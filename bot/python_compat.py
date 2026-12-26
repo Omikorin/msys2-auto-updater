@@ -9,15 +9,17 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-import requests
+import httpx2
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
 
-from bot.http import USER_AGENT
+from bot import http
 from bot.models import Candidate, PkgInfo, SkippedItem
+from bot.versions import parse_version
 
 log = logging.getLogger(__name__)
+PYPI_URL = "https://pypi.org/pypi"
 
 _DEP_OP_RE = re.compile(r"[<>=!~].*$")
 _PREFIX_RE = re.compile(r"^\$\{?MINGW_PACKAGE_PREFIX\}?-")
@@ -107,17 +109,13 @@ class PyPICache:
         if key in self._cache:
             return self._cache[key]
         try:
-            r = requests.get(
-                f"https://pypi.org/pypi/{pypi_name}/{ver}/json",
-                timeout=15,
-                headers={"User-Agent": USER_AGENT},
-            )
+            r = http.get(f"{PYPI_URL}/{pypi_name}/{ver}/json", timeout=15)
             if r.status_code == 404:
                 self._cache[key] = None
                 return None
             r.raise_for_status()
             info = r.json().get("info", {})
-        except requests.RequestException as exc:
+        except (httpx2.HTTPError, ValueError) as exc:  # ValueError: body is not JSON
             log.warning("PyPI lookup failed for %s==%s: %s", pypi_name, ver, exc)
             return None
         self._cache[key] = info
@@ -202,7 +200,7 @@ def check_repo_python_compat(
         if pkg is None or not pkg.pypi_name or _is_doc_package(pkg_dir):
             continue
 
-        info = cache.get_info(pkg.pypi_name, cand.new_ver)
+        info = cache.get_info(pkg.pypi_name, cand.upstream_ver)
         if info is None:
             continue
 
@@ -234,7 +232,7 @@ def check_repo_python_compat(
             if cur_v not in req.specifier:
                 # allowed if that dependency is also updating in this run to a compatible version
                 dep_cand = by_dir.get(dep_pkg.pkg_dir)
-                if dep_cand and Version(dep_cand.new_ver) in req.specifier:
+                if dep_cand and parse_version(dep_cand.upstream_ver) in req.specifier:
                     inferred_reqs[pkg_dir].add(dep_pkg.pkg_dir)
                 else:
                     reason = f"dep_version_unsatisfied:{req.name}{req.specifier}(repo={dep_pkg.pkgver})"
@@ -251,7 +249,7 @@ def check_repo_python_compat(
         if pkg is None or not pkg.pypi_name or _is_doc_package(pkg_dir):
             continue
         cand_norm = norm_pypi(pkg.pypi_name)
-        new_v = Version(cand.new_ver)
+        new_v = parse_version(cand.upstream_ver)
 
         reason = None
         for rpkg in rev_deps.get(pkg_dir, []):
@@ -268,7 +266,7 @@ def check_repo_python_compat(
             # existing rev-dep blocks this bump; check if rev-dep is also updating in this run
             rcand = by_dir.get(rpkg.pkg_dir)
             if rcand:
-                new_rinfo = cache.get_info(rpkg.pypi_name, rcand.new_ver)
+                new_rinfo = cache.get_info(rpkg.pypi_name, rcand.upstream_ver)
                 new_pin = _find_requirement(new_rinfo, cand_norm, env) if new_rinfo else None
                 if new_pin is None or new_v in new_pin.specifier:
                     inferred_reqs[pkg_dir].add(rpkg.pkg_dir)
@@ -293,7 +291,7 @@ def _read_pyproject_from_archive(archive: Path) -> dict[str, Any] | None:
                 matches = [m for m in zf.namelist() if m.endswith("/pyproject.toml") and m.count("/") == 1]
                 if matches:
                     return tomllib.loads(zf.read(matches[0]).decode("utf-8"))
-        elif name.endswith((".tar.gz", ".tgz", ".tar.xz", ".tar.bz2")):
+        else:
             with tarfile.open(archive, "r:*") as tf:
                 for member in tf.getmembers():
                     clean = member.name.lstrip("./")

@@ -13,6 +13,10 @@ on:
           - mingw
           - msys2
         default: both
+      packages:
+        description: 'Update only these packages, e.g. mingw-w64-uv,uv,python-setuptools (blank for automatic choice)'
+        type: string
+        default: ''
       dry_run:
         description: 'Plan and log without pushing or opening PRs'
         type: boolean
@@ -58,7 +62,7 @@ jobs:
       - name: Install Arch tooling & non-root builder user
         run: |
           pacman -Syu --noconfirm --needed \
-            pacman-contrib python python-packaging python-requests \
+            pacman-contrib python python-packaging python-httpx2 \
             nvchecker github-cli git curl
           id -u builder >/dev/null 2>&1 || useradd -m builder
           mkdir -p /work && chown builder:builder /work
@@ -91,6 +95,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
           MAX_PRS: ${{ inputs.max_prs }}
           NEW_PRS: ${{ inputs.new_prs }}
+          PACKAGES: ${{ inputs.packages }}
         run: |
           ARGS=(
             --repo /work/target
@@ -105,6 +110,9 @@ jobs:
           fi
           if [[ -n "$NEW_PRS" ]]; then
             ARGS+=(--new-prs "$NEW_PRS")
+          fi
+          if [[ -n "$PACKAGES" ]]; then
+            ARGS+=(--packages "$PACKAGES")
           fi
           python -m bot.main "${ARGS[@]}"
 

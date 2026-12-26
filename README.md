@@ -17,7 +17,7 @@ Each run goes through five steps:
 
 1. **Discovery (`bot/discovery/`)**
 
-   Looks for new versions via the MSYS2 API (`msys2_api`), `nvchecker` (`nvchecker_gen`, with `repos/nvchecker-overrides.toml`), and tracked git branches (`git_snapshot`). For git snapshots, it checks `git ls-remote` first and only makes a bare clone once per `(repo_url, branch)` when HEAD has moved.
+   Looks for new versions via the MSYS2 API (`msys2_api`), `nvchecker` (`nvchecker_gen`, with `repos/nvchecker-overrides.toml`), tracked git branches (`git_snapshot`), and the HEAD of projects without releases (`git_revision`, for versions like `1.2.r74.ga0918e8`). For git snapshots, it checks `git ls-remote` first and only makes a bare clone once per `(repo_url, branch)` when HEAD has moved.
 
 2. **Filtering (`bot/filters.py`)**
 
@@ -29,7 +29,7 @@ Each run goes through five steps:
 
 4. **Updating and opening PRs (`bot/handlers/`, `bot/executor.py`, `bot/github_ops.py`)**
 
-   Runs the matching handler, checks `PKGBUILD` syntax with `bash -n`, updates checksums with `updpkgsums` (reusing them across siblings with the same source), inspects downloaded Python sdist metadata, cleans up leftover files with `git clean -ffdx .`, and opens the pull requests.
+   Runs the matching handler, which also edits the variable behind a computed `pkgver` (`${_pkgver//-/}`, `${_basever}.${_patchlevel}`) and writes hyphens as underscores when the `PKGBUILD` turns them back with `${pkgver//_/-}`. It then checks `PKGBUILD` syntax with `bash -n`, updates checksums with `updpkgsums` (reusing them across siblings with the same source), inspects downloaded Python sdist metadata, cleans up leftover files with `git clean -ffdx .`, and opens the pull requests.
 
 5. **State and summary (`state/`, `bot/summary.py`)**
 
@@ -42,6 +42,7 @@ Each run goes through five steps:
 | `standard` | Bumps `pkgver`, resets `pkgrel=1`, runs `updpkgsums`, verifies a checksum changed, and checks Python sdist `pyproject.toml` metadata |
 | `shared_tarball` | Updates packages that share the same upstream tarball without redundant checksum downloads |
 | `git_snapshot` | Computes `<tag>.r<count>.g<short>` from `git describe --long`, rewrites `pkgver`, `pkgrel=1`, and `_commit`, runs `updpkgsums` once on `primary`, and propagates the git source `sha256sum` to siblings |
+| `git_revision` | Moves a package with a version like `r74.ga0918e8` to the newest upstream commit |
 | `github_submodule` | Keeps pinned GitHub submodule commits in sync alongside upstream version bumps |
 | `rebuild` | Bumps `pkgrel` for reverse dependencies triggered by `[[rebuilds]]` rules (e.g. DLL SOVERSION bumps) |
 
@@ -50,8 +51,9 @@ Each run goes through five steps:
 ```text
 .
 ├── bot/
-│   ├── discovery/      # msys2_api, nvchecker_gen, git_snapshot
-│   ├── handlers/       # standard, shared_tarball, git_snapshot, github_submodule, rebuild
+│   ├── discovery/      # msys2_api, nvchecker_gen, git_revision, git_snapshot
+│   ├── handlers/       # standard, shared_tarball, git_snapshot, git_revision, github_submodule, rebuild
+│   ├── config.py       # Loads and merges repos/*.toml
 │   ├── executor.py     # Applies PR plans and runs handlers
 │   ├── filters.py      # Ignore, hold, version, patch, and VCS guards
 │   ├── github_ops.py   # GitHub PR/branch integration
@@ -60,28 +62,39 @@ Each run goes through five steps:
 │   ├── models.py       # Shared dataclasses
 │   ├── pkgbuild.py     # PKGBUILD parsing helpers
 │   ├── planner.py      # Constraints, rebuilds, grouping, and batching
+│   ├── published.py    # Published versions from the pacman databases
 │   ├── python_compat.py# Python dependency/sdist compatibility checks
-│   └── summary.py      # GitHub Actions step summary output
+│   ├── selection.py    # Packages chosen with --packages
+│   ├── summary.py      # GitHub Actions step summary output
+│   └── versions.py     # Version rules
 ├── repos/
-│   ├── mingw.toml      # Rules and groups for MINGW-packages
+│   ├── mingw.toml      # Global settings and small groups for MINGW-packages
+│   ├── mingw.d/        # Drop-in files, one per package stack (Qt, KF6, GTK, ...)
 │   ├── msys2.toml      # Rules and groups for MSYS2-packages
 │   └── nvchecker-overrides.toml
-└── state/
-    ├── mingw-attempted.json
-    └── msys2-attempted.json
+├── state/
+│   ├── mingw-attempted.json
+│   └── msys2-attempted.json
+└── tests/              # pytest suite with its builders and local stand-ins
 ```
 
 ## Configuration
 
-Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`:
+Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`. Rules for a larger stack of packages can be moved to a drop-in file in `repos/<repo>.d/*.toml`, see [Drop-in files](#drop-in-files).
 
 - **`[ignore]` and `[hold]`**
 
   Skip packages matching `globs = [...]`, or pause a specific package for a while with a reason.
 
+- **`[versions]`**
+
+  Limits which upstream versions a package may follow: `series = "1.3"` allows only `1.3.x`, `even_minor = true` skips unstable GNOME-style releases like `4.25.x`. The newest allowed version is looked up with `nvchecker`, so patch releases are still found when a newer series exists.
+
 - **`[limits]`**
 
-  Sets `batch_size`, `batch_prefixes`, `max_patches_standalone`, `max_patches_batch`, `allow_git_tag_pkgver`, `allow_zero_minor_bump`, and `allow_major_globs`.
+  Sets `batch_size`, `batch_prefixes`, `max_patches_standalone`, `max_patches_batch`, `allow_git_tag_pkgver`, `allow_zero_minor_bump`, `allow_major_globs`, and `git_min_days`.
+
+  Packages with a version like `1.2.r74.ga0918e8` ignore release tags. They are updated to upstream HEAD once it is `git_min_days` (default 30) newer than the pinned commit, and only if the bot can reproduce their current version from that commit. Release updates get PR slots before them.
 
 - **`[groups.<name>]`**
 
@@ -91,9 +104,23 @@ Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`:
 
   Stops a package from going ahead of another package's `PKGBUILD` version (`not_ahead_of`), or requires a partner package to update with it (`requires`) when the bump matches `when`.
 
+  With `wait_for_repo = true` (default `false`), `not_ahead_of` also waits until that `PKGBUILD` version is published in every pacman database listed in `[repo].pacman_dbs`. Use it to update a stack in waves, where each wave has to be built against the previous one. Waiting packages are skipped as `waiting_for_repo:<package>(<published version>)`, or `(unavailable)` if a database cannot be read or does not contain the package. The databases are downloaded at most once per run.
+
 - **`[[rebuilds]]`**
 
   Adds a `pkgrel` rebuild for packages that depend on a library whenever that library updates.
+
+### Drop-in files
+
+Every `repos/<repo>.d/*.toml` is merged into `repos/<repo>.toml` before anything else runs, so rules can refer to packages from any other file. Rename a file to e.g. `qt5.toml.disabled` to leave it out.
+
+| Section | Behavior |
+| --- | --- |
+| `[groups.*]`, `[hold]`, `[versions]` | Merged; the same group or package in two files is an error |
+| `[[constraints]]`, `[[rebuilds]]` | Concatenated in file name order |
+| `[ignore].globs` | Appended without duplicates |
+| `[repo]`, `[limits]`, `[discovery]`, `[handlers]` | Only allowed in the base file |
+| Anything else | Error, to catch typos like `[[constraint]]` |
 
 ### Examples
 
@@ -130,6 +157,17 @@ packages = [
 ]
 not_ahead_of = "llvm"
 
+# Update kconfig only after extra-cmake-modules has been merged, built and published
+[[constraints]]
+packages = ["mingw-w64-kconfig"]
+not_ahead_of = "mingw-w64-extra-cmake-modules"
+wait_for_repo = true
+
+# Stay on 1.3.x, and skip unstable odd minor releases of GTK
+[versions]
+"mingw-w64-fltk1.3" = { series = "1.3" }
+"mingw-w64-gtk4" = { even_minor = true }
+
 # Rebuild nng whenever wolfSSL updates
 [[rebuilds]]
 package = "mingw-w64-wolfssl"
@@ -146,7 +184,16 @@ After installing the package (or via `uv run`), inspect the available options wi
 msys2-auto-updater --help
 ```
 
-In CI, runs are triggered via GitHub Actions (including manual `dry_run` dispatch to preview planned PRs and skipped packages without modifying branches or opening PRs).
+To update specific packages instead of letting the bot decide, list them separated by commas or spaces. The same list can be used for both repos: names a repo does not have are reported as `not_in_repo`.
+
+```bash
+msys2-auto-updater --repo ../MINGW-packages --rules repos/mingw.toml --state state/mingw-attempted.json \
+  --packages mingw-w64-qownnotes,mingw-w64-pixi,mingw-w64-uv,uv,python-setuptools
+```
+
+Listed packages are updated even if they are on hold, ignored, already attempted, have many patches, or cross a major version, and the PR cap does not apply unless `--max-prs` or `--new-prs` is given. Lockstep members and packages from `requires` are added when they have to be updated together. Open PRs, prereleases, `[versions]`, `[[constraints]]` and Python compatibility are still checked.
+
+In CI, runs are triggered via GitHub Actions (including manual `dry_run` dispatch to preview planned PRs and skipped packages without modifying branches or opening PRs, and a `packages` input for the list above).
 
 ## Development
 
@@ -199,6 +246,8 @@ uv run ty check
 # Run tests
 uv run pytest
 ```
+
+The tests run the real code against temporary git repositories and a local HTTP server; only `gh`, `nvchecker` and `updpkgsums` are replaced by small scripts. Line and branch coverage has to stay at 100%.
 
 ### Building
 

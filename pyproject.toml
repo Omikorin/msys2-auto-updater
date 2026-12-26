@@ -21,8 +21,8 @@ classifiers = [
   "Topic :: Utilities",
 ]
 dependencies = [
+  "httpx2>=2.13.1",
   "packaging>=26.4",
-  "requests>=2.34.2"
 ]
 
 [project.urls]
@@ -65,6 +65,10 @@ addopts = ["-v", "--cov=bot", "--cov-branch", "--cov-report=term-missing"]
 minversion = "9.0"
 testpaths = ["tests"]
 
+[tool.coverage.report]
+fail_under = 100
+exclude_also = ['if __name__ == "__main__":']
+
 [tool.ruff]
 line-length = 120
 src = [".", "tests"]
@@ -85,6 +89,11 @@ extend-select = [
 preview = true
 ignore = []
 unfixable = ["B"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+  "any-type",  # helpers forward arbitrary fields to dataclasses and config tables
+]
 
 [tool.ruff.format]
 quote-style = "double"

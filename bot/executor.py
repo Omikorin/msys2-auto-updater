@@ -125,7 +125,7 @@ class PlanExecutor:
         return get_handler(name).apply(
             self.repo_path / item.pkg_dir,
             item.old_ver,
-            item.new_ver,
+            item.upstream_ver,
             self.extra_env,
             pkgs=self.pkgs,
             dir_prefix=self.dir_prefix,
@@ -135,6 +135,8 @@ class PlanExecutor:
     def _handler_for(self, item: Candidate) -> tuple[str, dict[str, Any] | None]:
         if item.is_rebuild:
             return "rebuild", None
+        if "commit_var" in item.meta:
+            return "git_revision", item.meta
         raw = self.rules.get("handlers", {}).get(item.pkg_dir, "standard")
         if isinstance(raw, dict):
             return str(raw["handler"]), raw

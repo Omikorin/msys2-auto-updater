@@ -4,6 +4,13 @@ upstream = "msys2/MINGW-packages"
 fork = "Omikorin/MINGW-packages"
 msys2_api_kind = "mingw"
 dir_prefix = "mingw-w64-"
+# published packages, for wait_for_repo = true; mingw32 is no longer updated
+pacman_dbs = [
+  "https://repo.msys2.org/mingw/ucrt64/ucrt64.db",
+  "https://repo.msys2.org/mingw/clang64/clang64.db",
+  "https://repo.msys2.org/mingw/clangarm64/clangarm64.db",
+  "https://repo.msys2.org/mingw/mingw64/mingw64.db",
+]
 
 [repo.env]
 MINGW_PACKAGE_PREFIX = "mingw-w64-ucrt-x86_64"
@@ -20,6 +27,7 @@ max_patches_standalone = 2
 max_patches_batch = 1
 allow_git_tag_pkgver = true
 allow_zero_minor_bump = false
+git_min_days = 30  # update packages like 1.2.r74.ga0918e8 once upstream is this much ahead
 open_as_draft = true
 # packages allowed to cross a major version boundary (monthly majors / CalVer year rollovers)
 allow_major_globs = [
@@ -28,7 +36,7 @@ allow_major_globs = [
 ]
 
 [discovery]
-providers = ["msys2_api", "nvchecker"]
+providers = ["msys2_api", "nvchecker", "git_revision"]
 # "missing" = run nvchecker only on packages not already returned by msys2_api
 # "all"     = run nvchecker on every non-ignored package
 nvchecker_scope = "missing"
@@ -114,6 +122,14 @@ globs = [
   "mingw-w64-webkit*",
 ]
 
+[versions]
+# Packages that may only follow some upstream versions
+#   series = "1.3"     only 1.3.x, for version-slot packages
+#   even_minor = true  GNOME style, 4.25.x is unstable and 4.26.x is stable again
+"mingw-w64-fltk1.3" = { series = "1.3" }  # 1.4.x belongs in mingw-w64-fltk
+"mingw-w64-wxwidgets3.2" = { series = "3.2" }
+"mingw-w64-wxwidgets3.4" = { series = "3.4" }
+
 [hold]
 # Temporarily blocked packages with a human-readable reason
 # mingw-w64-python-pydantic = "waiting for sqlmodel compatibility"
@@ -124,9 +140,3 @@ globs = [
 "mingw-w64-mdloader" = "tag 1.05 is invalid"
 "mingw-w64-libuhd" = "temporary hold"
 "mingw-w64-openimagedenoise" = "temporary hold"
-"mingw-w64-glibmm" = "glibmm locked at 2.66.10"  # TODO: allow for patch releases
-"mingw-w64-glibmm-2.68" = "actually glib at 2.90.0, issue reported"
-"mingw-w64-fltk1.3" = "version-slot package locked to 1.3.x; 1.4.x belongs in mingw-w64-fltk"  # TODO: allow for patch releases
-"mingw-w64-libsoundio" = "nvchecker returned invalid pkgver 2.0.1-7 (contains hyphen)"  # hyphens are used as a split for pkgver from pkgrel; TODO: use underscore instead of a hyphen, it is calculated already in the pkgbuild but in a bad way
-"mingw-w64-gtk4" = "4.25.x is an unstable GNOME odd-minor release"  # TODO: handle odd-minor versions as unstable but even as stable
-"mingw-w64-gtkmm-4.0" = "4.25.x is an unstable GNOME odd-minor release"  # TODO: handle odd-minor versions as unstable but even as stable

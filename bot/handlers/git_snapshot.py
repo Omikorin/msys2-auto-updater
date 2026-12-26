@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
-from bot.handlers.base import register_group
+from bot.handlers.base import register, register_group
 from bot.handlers.common import (
     check_syntax,
     clean_untracked,
@@ -13,7 +14,7 @@ from bot.handlers.common import (
     set_version,
     updpkgsums_error,
 )
-from bot.models import PRPlan, UpdateResult
+from bot.models import PkgInfo, PRPlan, UpdateResult
 from bot.pkgbuild import extract_array, find_array, var_ref_regex
 
 _HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
@@ -55,11 +56,9 @@ def _rewrite_vars(text: str, new_ver: str, commit_var: str, new_commit: str) -> 
 
 def _replace_sha256_in_array(text: str, old_sum: str, new_sum: str) -> str | None:
     found = find_array(text, "sha256sums")
-    if found is None:
+    if found is None or text.count(old_sum, found[1], found[2]) != 1:
         return None
     _, start, end = found
-    if text.count(old_sum, start, end) != 1:
-        return None
     return text[:start] + text[start:end].replace(old_sum, new_sum) + text[end:]
 
 
@@ -200,4 +199,30 @@ class GitSnapshotHandler:
         return check_syntax(pb), "updpkgsums fallback ok"
 
 
+class GitRevisionHandler:
+    """Moves a single package to the commit chosen by the git_revision discovery."""
+
+    name = "git_revision"
+
+    def __init__(self) -> None:
+        self._snapshot = GitSnapshotHandler()
+
+    def apply(
+        self,
+        pkg_dir: Path,
+        old_ver: str,
+        new_ver: str,
+        extra_env: dict[str, str],
+        pkgs: dict[str, PkgInfo] | None = None,
+        dir_prefix: str = "",
+        config: dict[str, Any] | None = None,
+    ) -> UpdateResult:
+        cfg = config or {}
+        err, _, _ = self._snapshot._update_primary(pkg_dir, new_ver, cfg["commit_var"], cfg["commit"], extra_env)
+        if err is not None:
+            return UpdateResult(False, err)
+        return UpdateResult(True, f"updated to {new_ver} ({cfg['commit'][:10]})")
+
+
+register(GitRevisionHandler())
 register_group(GitSnapshotHandler())
