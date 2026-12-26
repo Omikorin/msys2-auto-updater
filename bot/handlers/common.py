@@ -73,6 +73,9 @@ def run_updpkgsums(
     timeout: int | None = None,
 ) -> subprocess.CompletedProcess[str]:
     if running_as_root():
+        # git runs as root, so files it rewrote between plans are no longer
+        # writable by the builder user
+        subprocess.run(["chown", "-R", "builder:builder", str(pkg_dir)], check=True)
         # makepkg refuses to run as root
         env_args = [f"{k}={v}" for k, v in extra_env.items()]
         cmd = ["runuser", "-u", "builder", "--", "env", *env_args, "updpkgsums"]
