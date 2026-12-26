@@ -88,6 +88,13 @@ members = [
 mode = "soft"
 members = ["mingw-w64-python-fastapi", "mingw-w64-python-sqlmodel"]
 
+[groups.gftl]
+mode = "soft"
+members = [
+  "mingw-w64-gftl",
+  "mingw-w64-gftl-shared",
+]
+
 [groups.pylint]
 mode = "soft"
 members = ["mingw-w64-python-astroid", "mingw-w64-python-pylint"]
