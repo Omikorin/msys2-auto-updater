@@ -86,7 +86,10 @@ members = [
 
 [groups.fastapi]
 mode = "soft"
-members = ["mingw-w64-python-fastapi", "mingw-w64-python-sqlmodel"]
+members = [
+  "mingw-w64-python-fastapi",
+  "mingw-w64-python-sqlmodel",
+]
 
 [groups.gftl]
 mode = "soft"
@@ -97,11 +100,17 @@ members = [
 
 [groups.pylint]
 mode = "soft"
-members = ["mingw-w64-python-astroid", "mingw-w64-python-pylint"]
+members = [
+  "mingw-w64-python-astroid",
+  "mingw-w64-python-pylint",
+]
 
 [groups.pytest]
 mode = "soft"
-members = ["mingw-w64-python-pytest", "mingw-w64-python-pluggy"]
+members = [
+  "mingw-w64-python-pytest",
+  "mingw-w64-python-pluggy",
+]
 
 [groups.protobuf]
 mode = "soft"
@@ -168,7 +177,7 @@ globs = [
   "mingw-w64-gdal",
   "mingw-w64-kicad*",
   "mingw-w64-krita",
-  "mingw-w64-live-chart-gtk3", # upstream made a breaking change (gtk4) in a minor release
+  "mingw-w64-live-chart-gtk3",  # upstream made a breaking change (gtk4) in a minor release
   "mingw-w64-nodejs*",
   "mingw-w64-onnx*",
   "mingw-w64-python",
