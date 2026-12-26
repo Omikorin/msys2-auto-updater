@@ -1,0 +1,101 @@
+# =============================================================================
+# GStreamer - 11 packages (10 monorepo + gst-plugins-rs on its own version line)
+# Standalone packages (ungrouped):
+#   - mingw-w64-gstreamer       (Wave 0 root)
+#   - mingw-w64-gst-plugins-base (Wave 1 root for everything else)
+#   - mingw-w64-gst-plugins-bad  (Wave 2 heavy build, feeds 3 packages)
+#   - mingw-w64-gst-rtsp-server  (Wave 3 spine, feeds gst-python)
+#   - mingw-w64-gst-plugins-rs   (Wave 3 heavy Rust leaf, separate version line)
+# Excluded from wave scan: *-git
+# =============================================================================
+
+# Uncomment if not already handled globally in repos/mingw.toml or filters.py
+# [ignore]
+# globs = ["mingw-w64-gst-*-git"]
+
+# -----------------------------------------------------------------------------
+# Spine group (Wave 2 non-bad blockers, lockstep)
+# Kept separate from gst-plugins-bad so its heavy build doesn't time out or
+# drag down smaller packages.
+# -----------------------------------------------------------------------------
+
+[groups.gst-w2-deps]
+mode = "lockstep"
+members = [
+  "mingw-w64-gst-plugins-good",
+  "mingw-w64-gst-plugins-ugly",
+  "mingw-w64-gst-devtools",
+]
+
+# -----------------------------------------------------------------------------
+# Leaf group (soft mode so one failing leaf, e.g. gst-libav against FFmpeg,
+# doesn't block the others)
+# -----------------------------------------------------------------------------
+
+[groups.gst-leaves]
+mode = "soft"
+members = [
+  "mingw-w64-gst-editing-services",
+  "mingw-w64-gst-libav",
+  "mingw-w64-gst-python",
+]
+
+# -----------------------------------------------------------------------------
+# Wave gating
+# Uncomment wait_for_repo = true once supported by bot/planner.py
+# -----------------------------------------------------------------------------
+
+# Wave 1 waits for gstreamer
+[[constraints]]
+packages = ["mingw-w64-gst-plugins-base"]
+not_ahead_of = "mingw-w64-gstreamer"
+# wait_for_repo = true
+
+# Wave 2 spine waits for gst-plugins-base (gstreamer is guaranteed transitively)
+[[constraints]]
+packages = [
+  "mingw-w64-gst-plugins-bad",
+  "mingw-w64-gst-plugins-good",
+  "mingw-w64-gst-plugins-ugly",
+  "mingw-w64-gst-devtools",
+]
+not_ahead_of = "mingw-w64-gst-plugins-base"
+# wait_for_repo = true
+
+# Wave 3: gst-rtsp-server waits on both gst-plugins-bad and gst-w2-deps
+# (gst-plugins-good represents all 3 lockstep members)
+[[constraints]]
+packages = ["mingw-w64-gst-rtsp-server"]
+not_ahead_of = "mingw-w64-gst-plugins-bad"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-gst-rtsp-server"]
+not_ahead_of = "mingw-w64-gst-plugins-good"
+# wait_for_repo = true
+
+# Leaves wait until gst-rtsp-server finishes so CI clears the spine first and
+# all 3 leaves bundle into one PR.
+# Minimal anchor if gst-rtsp-server ever stalls:
+#   gst-editing-services -> mingw-w64-gst-plugins-base
+#   gst-libav            -> mingw-w64-gst-plugins-base
+#   gst-python           -> mingw-w64-gst-rtsp-server (required)
+[[constraints]]
+packages = [
+  "mingw-w64-gst-editing-services",
+  "mingw-w64-gst-libav",
+  "mingw-w64-gst-python",
+]
+not_ahead_of = "mingw-w64-gst-rtsp-server"
+# wait_for_repo = true
+
+# -----------------------------------------------------------------------------
+# Optional rebuilds for separately versioned gst-plugins-rs
+# (uncomment if CI flags ABI/API breaks after GStreamer minor bumps)
+# -----------------------------------------------------------------------------
+
+# [[rebuilds]]
+# package = "mingw-w64-gst-plugins-base"
+# when = "minor"
+# rebuild = ["mingw-w64-gst-plugins-rs"]
+# reason = "gst-plugins-rs uses its own version line and can need rebuilds on GStreamer minor bumps"
