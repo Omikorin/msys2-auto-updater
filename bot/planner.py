@@ -9,6 +9,7 @@ from packaging.version import InvalidVersion
 
 from bot import filters
 from bot.models import Candidate, PkgInfo, PRPlan, SkippedItem, short_name
+from bot.published import PublishedVersions, public_version
 from bot.versions import parse_version
 
 _BUMP_RANK = {"any": 1, "patch": 1, "minor": 2, "major": 3}
@@ -36,15 +37,22 @@ def _with_why(detail: str, rule: dict[str, Any]) -> str:
     return f"{detail} ({why})" if why else detail
 
 
-def _ceiling_violation(cand: Candidate, ref_dir: str, ref_pkg: PkgInfo | None) -> str | None:
-    """Return why cand may not be updated under `not_ahead_of = ref_dir`, if at all."""
+def _ceiling_violation(
+    cand: Candidate, ref_dir: str, ref_pkg: PkgInfo | None, published: PublishedVersions | None
+) -> str | None:
+    """Return why cand may not be updated under `not_ahead_of = ref_dir`, if at all.
+
+    With `published`, the PKGBUILD version of the reference also has to be installable.
+    """
     if ref_pkg is None:
         return f"constraint_missing:{ref_dir}"
     try:
-        if parse_version(cand.new_ver) > parse_version(ref_pkg.pkgver):
+        if public_version(cand.new_ver) > public_version(ref_pkg.pkgver):
             return f"ahead_of:{ref_dir}({ref_pkg.pkgver})"
     except InvalidVersion:
         return f"ahead_of_unparseable:{ref_dir}({ref_pkg.pkgver})"
+    if published and (pending := published.pending(ref_pkg)):
+        return f"waiting_for_repo:{ref_dir}({pending})"
     return None
 
 
@@ -63,7 +71,9 @@ def _apply_constraints(
     by_dir = {c.pkg_dir: c for c in candidates}
     skipped: list[SkippedItem] = []
 
-    # version-ceiling rules (`not_ahead_of = "<ref_pkg>"`) checked against repo master
+    # version-ceiling rules (`not_ahead_of = "<ref_pkg>"`) checked against repo master, and
+    # against the published packages for `wait_for_repo = true`
+    published = PublishedVersions(rules["repo"].get("pacman_dbs", []))
     for rule in constraints:
         ref_dir = rule.get("not_ahead_of")
         if not ref_dir:
@@ -72,7 +82,8 @@ def _apply_constraints(
             cand = by_dir.get(pkg_dir)
             if cand is None:
                 continue
-            detail = _ceiling_violation(cand, ref_dir, pkgs.get(ref_dir))
+            wait = rule.get("wait_for_repo", False)
+            detail = _ceiling_violation(cand, ref_dir, pkgs.get(ref_dir), published if wait else None)
             if detail:
                 del by_dir[pkg_dir]
                 skipped.append(cand.skip(_with_why(detail, rule)))

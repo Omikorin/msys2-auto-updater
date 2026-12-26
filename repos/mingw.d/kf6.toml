@@ -125,7 +125,7 @@ members = [
 #### ---> KDE END
 
 # --- KF6 wave gating ---
-# Uncomment wait_for_repo = true once implemented
+# Every wave waits until its anchor is merged and published (wait_for_repo)
 
 # Wave 1 waits for extra-cmake-modules
 [[constraints]]
@@ -151,7 +151,7 @@ packages = [
   "mingw-w64-syntax-highlighting",
 ]
 not_ahead_of = "mingw-w64-extra-cmake-modules"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 2 waits for all three Wave 1 lockstep anchors
 [[constraints]]
@@ -167,7 +167,7 @@ packages = [
   "mingw-w64-syndication",
 ]
 not_ahead_of = "mingw-w64-kconfig"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = [
@@ -182,7 +182,7 @@ packages = [
   "mingw-w64-syndication",
 ]
 not_ahead_of = "mingw-w64-kitemviews"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = [
@@ -197,34 +197,34 @@ packages = [
   "mingw-w64-syndication",
 ]
 not_ahead_of = "mingw-w64-attica"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 3 waits for both Wave 2 lockstep anchors
 [[constraints]]
 packages = ["mingw-w64-kconfigwidgets", "mingw-w64-kjobwidgets"]
 not_ahead_of = "mingw-w64-kcolorscheme"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-kconfigwidgets", "mingw-w64-kjobwidgets"]
 not_ahead_of = "mingw-w64-kdoctools"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Waves 4 -> 5 -> 6 -> Leaves
 [[constraints]]
 packages = ["mingw-w64-kiconthemes", "mingw-w64-kbookmarks", "mingw-w64-ktextwidgets"]
 not_ahead_of = "mingw-w64-kconfigwidgets"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-kio", "mingw-w64-kxmlgui"]
 not_ahead_of = "mingw-w64-kiconthemes"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-kcmutils", "mingw-w64-kparts"]
 not_ahead_of = "mingw-w64-kio"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = [
@@ -248,6 +248,6 @@ packages = [
   "mingw-w64-purpose",
 ]
 not_ahead_of = "mingw-w64-kparts"
-# wait_for_repo = true
+wait_for_repo = true
 
 ### --> KDE END

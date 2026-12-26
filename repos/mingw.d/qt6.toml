@@ -101,7 +101,7 @@ members = [
 
 # -----------------------------------------------------------------------------
 # Wave gating
-# Uncomment wait_for_repo = true once supported by bot/planner.py
+# Every wave waits until its anchor is merged and published (wait_for_repo)
 # -----------------------------------------------------------------------------
 
 # Wave 1 waits for qt6-base
@@ -113,13 +113,13 @@ packages = [
   "mingw-w64-qt6-languageserver",
 ]
 not_ahead_of = "mingw-w64-qt6-base"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 2: declarative waits for Wave 1 (anchor represents all 4 lockstep pkgs)
 [[constraints]]
 packages = ["mingw-w64-qt6-declarative"]
 not_ahead_of = "mingw-w64-qt6-shadertools"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 3: both branches wait for declarative (positioning's serialport/svg deps
 # are already covered by Wave 1)
@@ -132,19 +132,19 @@ packages = [
   "mingw-w64-qt6-connectivity",
 ]
 not_ahead_of = "mingw-w64-qt6-declarative"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 4 (3D/Media branch): quick3d waits for quicktimeline
 [[constraints]]
 packages = ["mingw-w64-qt6-quick3d"]
 not_ahead_of = "mingw-w64-qt6-quicktimeline"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 4 (Tools/Web branch): tools and web helpers wait for qt6-w3-deps
 [[constraints]]
 packages = ["mingw-w64-qt6-tools"]
 not_ahead_of = "mingw-w64-qt6-activeqt"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = [
@@ -152,13 +152,13 @@ packages = [
   "mingw-w64-qt6-webchannel",
 ]
 not_ahead_of = "mingw-w64-qt6-websockets"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 5: multimedia waits for quick3d
 [[constraints]]
 packages = ["mingw-w64-qt6-multimedia"]
 not_ahead_of = "mingw-w64-qt6-quick3d"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Tools leaves on the 6.x.y version line (qt6-pdf and qt6-webengine use
 # 6.140.x Chromium versioning and must NOT use not_ahead_of against qt6-tools)
@@ -168,7 +168,7 @@ packages = [
   "mingw-w64-qt6-translations",
 ]
 not_ahead_of = "mingw-w64-qt6-tools"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Optional: trigger rebuilds when Qt6 minor bumps invalidate 6.140.x modules
 # [[rebuilds]]
@@ -184,7 +184,7 @@ packages = [
   "mingw-w64-qt6-remoteobjects",
 ]
 not_ahead_of = "mingw-w64-qt6-websockets"
-# wait_for_repo = true
+wait_for_repo = true
 
 # All remaining leaves wait until qt6-multimedia finishes so CI focuses on
 # the spine first. If qt6-multimedia ever stalls, swap individual groups to
@@ -222,7 +222,7 @@ packages = [
   "mingw-w64-qt6-3d",
 ]
 not_ahead_of = "mingw-w64-qt6-multimedia"
-# wait_for_repo = true
+wait_for_repo = true
 
 # -----------------------------------------------------------------------------
 # PySide6 (split base package for pyside6, shiboken6, pyside6-tools)
@@ -232,66 +232,66 @@ not_ahead_of = "mingw-w64-qt6-multimedia"
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-3d"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-tools"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-httpserver"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Soft-grouped leaf deps (remove these 10 blocks if you'd rather let pyside6
 # proceed as soon as the 3 spine endpoints are ready)
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-networkauth"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-serialbus"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-canvaspainter"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-scxml"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-sensors"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-location"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-graphs"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-charts"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-datavis3d"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-pyside6"]
 not_ahead_of = "mingw-w64-qt6-speech"
-# wait_for_repo = true
+wait_for_repo = true

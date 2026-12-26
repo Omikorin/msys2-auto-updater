@@ -43,14 +43,14 @@ members = [
 # -----------------------------------------------------------------------------
 # Wave gating (same Vulkan SDK version scheme only)
 # Verify each package's pkgver format in MINGW-packages before relying on
-# these constraints, and uncomment wait_for_repo = true once implemented.
+# these constraints. Every wave waits until its anchor is merged and published.
 # -----------------------------------------------------------------------------
 
 # SPIR-V branch: Wave 1 waits for spirv-headers
 [[constraints]]
 packages = ["mingw-w64-spirv-tools"]
 not_ahead_of = "mingw-w64-spirv-headers"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Vulkan branch: Wave 1 waits for vulkan-headers
 [[constraints]]
@@ -59,32 +59,32 @@ packages = [
   "mingw-w64-vulkan-utility-libraries",
 ]
 not_ahead_of = "mingw-w64-vulkan-headers"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 2 leaf (verify vulkan-volk shares vulkan-loader's version format first;
 # if it uses a shorter version or tag without the 4th segment, remove this)
 [[constraints]]
 packages = ["mingw-w64-vulkan-volk"]
 not_ahead_of = "mingw-w64-vulkan-loader"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 3 leaf (only valid if spirv-cross uses the same version scheme as
 # spirv-tools rather than a separate date/tag scheme)
 [[constraints]]
 packages = ["mingw-w64-spirv-cross"]
 not_ahead_of = "mingw-w64-spirv-tools"
-# wait_for_repo = true
+wait_for_repo = true
 
 # Wave 3 convergence: vulkan-validation-layers waits on both branches
 [[constraints]]
 packages = ["mingw-w64-vulkan-validation-layers"]
 not_ahead_of = "mingw-w64-vulkan-utility-libraries"
-# wait_for_repo = true
+wait_for_repo = true
 
 [[constraints]]
 packages = ["mingw-w64-vulkan-validation-layers"]
 not_ahead_of = "mingw-w64-spirv-tools"
-# wait_for_repo = true
+wait_for_repo = true
 
 # -----------------------------------------------------------------------------
 # Optional ABI rebuilds (uncomment only if CI flags broken DLL/header revdeps

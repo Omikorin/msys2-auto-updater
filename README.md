@@ -62,6 +62,7 @@ Each run goes through five steps:
 │   ├── models.py       # Shared dataclasses
 │   ├── pkgbuild.py     # PKGBUILD parsing helpers
 │   ├── planner.py      # Constraints, rebuilds, grouping, and batching
+│   ├── published.py    # Published versions from the pacman databases
 │   ├── python_compat.py# Python dependency/sdist compatibility checks
 │   ├── selection.py    # Packages chosen with --packages
 │   ├── summary.py      # GitHub Actions step summary output
@@ -102,6 +103,8 @@ Settings for each repo are in `repos/mingw.toml` and `repos/msys2.toml`. Rules f
 - **`[[constraints]]`**
 
   Stops a package from going ahead of another package's `PKGBUILD` version (`not_ahead_of`), or requires a partner package to update with it (`requires`) when the bump matches `when`.
+
+  With `wait_for_repo = true` (default `false`), `not_ahead_of` also waits until that `PKGBUILD` version is published in every pacman database listed in `[repo].pacman_dbs`. Use it to update a stack in waves, where each wave has to be built against the previous one. Waiting packages are skipped as `waiting_for_repo:<package>(<published version>)`, or `(unavailable)` if a database cannot be read or does not contain the package. The databases are downloaded at most once per run.
 
 - **`[[rebuilds]]`**
 
@@ -153,6 +156,12 @@ packages = [
   "mingw-w64-cross-clang",
 ]
 not_ahead_of = "llvm"
+
+# Update kconfig only after extra-cmake-modules has been merged, built and published
+[[constraints]]
+packages = ["mingw-w64-kconfig"]
+not_ahead_of = "mingw-w64-extra-cmake-modules"
+wait_for_repo = true
 
 # Stay on 1.3.x, and skip unstable odd minor releases of GTK
 [versions]
