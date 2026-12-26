@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from bot.handlers.base import register_group
+from bot.handlers.standard import run_updpkgsums
 from bot.models import PRPlan, UpdateResult
 from bot.pkgbuild import _extract_array
 
@@ -64,17 +65,9 @@ def _replace_sha256_in_array(text: str, old_sum: str, new_sum: str) -> str | Non
     return text[: m.start(2)] + updated_body + text[m.end(2) :]
 
 
-def _run_updpkgsums(pkg_dir: Path, env: dict[str, str]) -> UpdateResult:
+def _run_updpkgsums(pkg_dir: Path, extra_env: dict[str, str]) -> UpdateResult:
     try:
-        proc = subprocess.run(
-            ["updpkgsums"],
-            cwd=pkg_dir,
-            env=env,
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=600,
-        )
+        proc = run_updpkgsums(pkg_dir, extra_env, timeout=600)
     finally:
         # -ff is required so bare git clones left by updpkgsums are removed
         subprocess.run(
@@ -85,8 +78,9 @@ def _run_updpkgsums(pkg_dir: Path, env: dict[str, str]) -> UpdateResult:
         )
 
     if proc.returncode != 0:
-        err = (proc.stderr or proc.stdout).strip()[-400:]
-        return UpdateResult(False, f"updpkgsums failed: {err}")
+        err = (proc.stderr or proc.stdout).strip().splitlines()
+        tail = " | ".join(err[-3:]) if err else "unknown error"
+        return UpdateResult(False, f"updpkgsums failed: {tail}")
     return UpdateResult(True, "updpkgsums ok")
 
 
@@ -124,7 +118,7 @@ class GitSnapshotHandler:
                 for c in plan.items
             }
 
-        # Keep primary first so it computes the git archive checksum once
+        # keep primary first so it computes the git archive checksum once
         primary_dir = plan.primary or plan.items[0].pkg_dir
         primary_item = next(
             (c for c in plan.items if c.pkg_dir == primary_dir), plan.items[0]
@@ -135,7 +129,7 @@ class GitSnapshotHandler:
         env = {**os.environ, **extra_env}
         results: dict[str, UpdateResult] = {}
 
-        # 1. Update primary and run updpkgsums once
+        # update primary and run updpkgsums once
         p_dir = repo_path / primary_item.pkg_dir
         p_pb = p_dir / "PKGBUILD"
         p_old_text = p_pb.read_text(encoding="utf-8")
@@ -171,7 +165,7 @@ class GitSnapshotHandler:
             True, f"updated to {primary_item.new_ver} ({new_commit[:10]})"
         )
 
-        # 2. Propagate version, commit, and git source sha256sum to siblings
+        # propagate version, commit, and git source sha256sum to siblings
         can_copy_sum = bool(
             p_old_sum
             and p_new_sum

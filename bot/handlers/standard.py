@@ -33,6 +33,31 @@ def bump_pkgbuild_version(pb: Path, new_ver: str) -> tuple[bool, str]:
     return True, ""
 
 
+def run_updpkgsums(
+    pkg_dir: Path,
+    extra_env: dict[str, str],
+    *,
+    timeout: int | None = None,
+) -> subprocess.CompletedProcess[str]:
+    env_args = [f"{k}={v}" for k, v in extra_env.items()]
+    if sys.platform != "win32" and os.geteuid() == 0:
+        cmd = ["runuser", "-u", "builder", "--", "env", *env_args, "updpkgsums"]
+        run_env = os.environ.copy()
+    else:
+        cmd = ["updpkgsums"]
+        run_env = {**os.environ, **extra_env}
+
+    return subprocess.run(
+        cmd,
+        check=False,
+        cwd=pkg_dir,
+        env=run_env,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+
+
 class StandardHandler:
     name = "standard"
 
@@ -44,23 +69,13 @@ class StandardHandler:
         extra_env: dict[str, str],
         pkgs: dict[str, PkgInfo] | None = None,
         dir_prefix: str = "",
-        config: dict[str, Any] | None = None
+        config: dict[str, Any] | None = None,
     ) -> UpdateResult:
         ok, err_msg = bump_pkgbuild_version(pkg_dir / "PKGBUILD", new_ver)
         if not ok:
             return UpdateResult(False, err_msg)
 
-        env_args = [f"{k}={v}" for k, v in extra_env.items()]
-        if sys.platform != "win32" and os.geteuid() == 0:
-            cmd = ["runuser", "-u", "builder", "--", "env", *env_args, "updpkgsums"]
-            run_env = os.environ.copy()
-        else:
-            cmd = ["updpkgsums"]
-            run_env = {**os.environ, **extra_env}
-
-        proc = subprocess.run(
-            cmd, check=False, cwd=pkg_dir, env=run_env, capture_output=True, text=True
-        )
+        proc = run_updpkgsums(pkg_dir, extra_env)
 
         # Check downloaded sdist pyproject.toml BEFORE git clean deletes the tarball
         sdist_err: str | None = None
@@ -76,7 +91,10 @@ class StandardHandler:
             )
 
         subprocess.run(
-            ["git", "clean", "-ffdx", "."], check=False, cwd=pkg_dir, capture_output=True
+            ["git", "clean", "-ffdx", "."],
+            check=False,
+            cwd=pkg_dir,
+            capture_output=True,
         )
 
         if proc.returncode != 0:
