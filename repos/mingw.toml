@@ -35,6 +35,175 @@ nvchecker_scope = "missing"
 
 ### LOCKSTEP GROUPS
 
+# =============================================================================
+# KDE Frameworks 6 (KF6) - exact wave order, all 18 leaves deferred to the end
+# Wave 0 is standalone: mingw-w64-extra-cmake-modules
+# =============================================================================
+
+# Wave 1 (19 non-leaves split into 3 parallel PRs; none depend on each other)
+[groups.kf6-w1-core]
+mode = "lockstep"
+members = [
+  "mingw-w64-kconfig",
+  "mingw-w64-ki18n",
+  "mingw-w64-kcoreaddons",
+  "mingw-w64-kwidgetsaddons",
+  "mingw-w64-karchive",
+  "mingw-w64-kcodecs",
+  "mingw-w64-kguiaddons",
+]
+
+[groups.kf6-w1-ui]
+mode = "lockstep"
+members = [
+  "mingw-w64-kitemviews",
+  "mingw-w64-kirigami",
+  "mingw-w64-kwindowsystem",
+  "mingw-w64-sonnet",
+  "mingw-w64-breeze-icons",
+  "mingw-w64-kglobalaccel",
+]
+
+[groups.kf6-w1-misc]
+mode = "lockstep"
+members = [
+  "mingw-w64-attica",
+  "mingw-w64-kdbusaddons",
+  "mingw-w64-kitemmodels",
+  "mingw-w64-prison",
+  "mingw-w64-solid",
+  "mingw-w64-syntax-highlighting",
+]
+
+# Wave 2 (9 non-leaves split into 2 parallel PRs)
+[groups.kf6-w2-core]
+mode = "lockstep"
+members = [
+  "mingw-w64-kcolorscheme",
+  "mingw-w64-kcompletion",
+  "mingw-w64-knotifications",
+  "mingw-w64-kservice",
+  "mingw-w64-kcrash",
+]
+
+[groups.kf6-w2-rest]
+mode = "lockstep"
+members = [
+  "mingw-w64-kcontacts",
+  "mingw-w64-kdoctools",
+  "mingw-w64-kpackage",
+  "mingw-w64-syndication",
+]
+
+# Waves 3-6 (strictly sequential, 2-3 pkgs each)
+[groups.kf6-w3]
+mode = "lockstep"
+members = [
+  "mingw-w64-kconfigwidgets",
+  "mingw-w64-kjobwidgets",
+]
+
+[groups.kf6-w4]
+mode = "lockstep"
+members = [
+  "mingw-w64-kiconthemes",
+  "mingw-w64-kbookmarks",
+  "mingw-w64-ktextwidgets",
+]
+
+[groups.kf6-w5]
+mode = "lockstep"
+members = [
+  "mingw-w64-kio",
+  "mingw-w64-kxmlgui",
+]
+
+[groups.kf6-w6]
+mode = "lockstep"
+members = [
+  "mingw-w64-kcmutils",
+  "mingw-w64-kparts",
+]
+
+# Pure leaves (18 total, soft mode so one broken leaf doesn't stall the rest)
+[groups.kf6-leaves-1]
+mode = "soft"
+members = [
+  "mingw-w64-kdnssd",
+  "mingw-w64-kholidays",
+  "mingw-w64-kidletime",
+  "mingw-w64-kplotting",
+  "mingw-w64-kuserfeedback",
+  "mingw-w64-threadweaver",
+]
+
+[groups.kf6-leaves-2]
+mode = "soft"
+members = [
+  "mingw-w64-kdeclarative",
+  "mingw-w64-kfilemetadata",
+  "mingw-w64-kimageformats",
+  "mingw-w64-kstatusnotifieritem",
+  "mingw-w64-kunitconversion",
+  "mingw-w64-knewstuff",
+]
+
+[groups.kf6-leaves-3]
+mode = "soft"
+members = [
+  "mingw-w64-kpeople",
+  "mingw-w64-kwallet",
+  "mingw-w64-qqc2-desktop-style",
+  "mingw-w64-knotifyconfig",
+  "mingw-w64-ktexteditor",
+  "mingw-w64-purpose",
+]
+
+# =============================================================================
+# KDE Gear (Apps) - 4 balanced batches, one heavy app per PR
+# =============================================================================
+
+# Must stay together (okular depends on libkexiv2 and kdegraphics-mobipocket)
+[groups.kde-apps-okular]
+mode = "lockstep"
+members = [
+  "mingw-w64-libkexiv2",
+  "mingw-w64-kdegraphics-mobipocket",
+  "mingw-w64-okular",
+]
+
+# kqtquickcharts + ktouch stay together; kate is the heavy build here
+[groups.kde-apps-1]
+mode = "soft"
+members = [
+  "mingw-w64-kqtquickcharts",
+  "mingw-w64-ktouch",
+  "mingw-w64-kate",
+  "mingw-w64-konsole",
+]
+
+# kdenlive is the heavy build here
+[groups.kde-apps-2]
+mode = "soft"
+members = [
+  "mingw-w64-kdenlive",
+  "mingw-w64-ark",
+  "mingw-w64-elisa",
+  "mingw-w64-kcachegrind",
+]
+
+# umbrello is the heavy build here
+[groups.kde-apps-3]
+mode = "soft"
+members = [
+  "mingw-w64-umbrello",
+  "mingw-w64-kdeconnect",
+  "mingw-w64-konversation",
+  "mingw-w64-lokalize",
+]
+
+#### ---> KDE END
+
 [groups.llvm]
 mode = "lockstep"
 # if at least one member is discovered at a new version, synthesize the same
@@ -192,9 +361,135 @@ members = [
 ]
 
 # kicad = ["mingw-w64-kicad", "mingw-w64-kicad-doc", "mingw-w64-kicad-library"] # or separate?
-# kde apps
-# kde framework
 # qt framework
+
+# --- KF6 wave gating ---
+# Uncomment wait_for_repo = true once implemented
+
+# Wave 1 waits for extra-cmake-modules
+[[constraints]]
+packages = [
+  "mingw-w64-kconfig",
+  "mingw-w64-ki18n",
+  "mingw-w64-kcoreaddons",
+  "mingw-w64-kwidgetsaddons",
+  "mingw-w64-karchive",
+  "mingw-w64-kcodecs",
+  "mingw-w64-kguiaddons",
+  "mingw-w64-kitemviews",
+  "mingw-w64-kirigami",
+  "mingw-w64-kwindowsystem",
+  "mingw-w64-sonnet",
+  "mingw-w64-breeze-icons",
+  "mingw-w64-kglobalaccel",
+  "mingw-w64-attica",
+  "mingw-w64-kdbusaddons",
+  "mingw-w64-kitemmodels",
+  "mingw-w64-prison",
+  "mingw-w64-solid",
+  "mingw-w64-syntax-highlighting",
+]
+not_ahead_of = "mingw-w64-extra-cmake-modules"
+# wait_for_repo = true
+
+# Wave 2 waits for all three Wave 1 lockstep anchors
+[[constraints]]
+packages = [
+  "mingw-w64-kcolorscheme",
+  "mingw-w64-kcompletion",
+  "mingw-w64-knotifications",
+  "mingw-w64-kservice",
+  "mingw-w64-kcrash",
+  "mingw-w64-kcontacts",
+  "mingw-w64-kdoctools",
+  "mingw-w64-kpackage",
+  "mingw-w64-syndication",
+]
+not_ahead_of = "mingw-w64-kconfig"
+# wait_for_repo = true
+
+[[constraints]]
+packages = [
+  "mingw-w64-kcolorscheme",
+  "mingw-w64-kcompletion",
+  "mingw-w64-knotifications",
+  "mingw-w64-kservice",
+  "mingw-w64-kcrash",
+  "mingw-w64-kcontacts",
+  "mingw-w64-kdoctools",
+  "mingw-w64-kpackage",
+  "mingw-w64-syndication",
+]
+not_ahead_of = "mingw-w64-kitemviews"
+# wait_for_repo = true
+
+[[constraints]]
+packages = [
+  "mingw-w64-kcolorscheme",
+  "mingw-w64-kcompletion",
+  "mingw-w64-knotifications",
+  "mingw-w64-kservice",
+  "mingw-w64-kcrash",
+  "mingw-w64-kcontacts",
+  "mingw-w64-kdoctools",
+  "mingw-w64-kpackage",
+  "mingw-w64-syndication",
+]
+not_ahead_of = "mingw-w64-attica"
+# wait_for_repo = true
+
+# Wave 3 waits for both Wave 2 lockstep anchors
+[[constraints]]
+packages = ["mingw-w64-kconfigwidgets", "mingw-w64-kjobwidgets"]
+not_ahead_of = "mingw-w64-kcolorscheme"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-kconfigwidgets", "mingw-w64-kjobwidgets"]
+not_ahead_of = "mingw-w64-kdoctools"
+# wait_for_repo = true
+
+# Waves 4 -> 5 -> 6 -> Leaves
+[[constraints]]
+packages = ["mingw-w64-kiconthemes", "mingw-w64-kbookmarks", "mingw-w64-ktextwidgets"]
+not_ahead_of = "mingw-w64-kconfigwidgets"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-kio", "mingw-w64-kxmlgui"]
+not_ahead_of = "mingw-w64-kiconthemes"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-kcmutils", "mingw-w64-kparts"]
+not_ahead_of = "mingw-w64-kio"
+# wait_for_repo = true
+
+[[constraints]]
+packages = [
+  "mingw-w64-kdnssd",
+  "mingw-w64-kholidays",
+  "mingw-w64-kidletime",
+  "mingw-w64-kplotting",
+  "mingw-w64-kuserfeedback",
+  "mingw-w64-threadweaver",
+  "mingw-w64-kdeclarative",
+  "mingw-w64-kfilemetadata",
+  "mingw-w64-kimageformats",
+  "mingw-w64-kstatusnotifieritem",
+  "mingw-w64-kunitconversion",
+  "mingw-w64-knewstuff",
+  "mingw-w64-kpeople",
+  "mingw-w64-kwallet",
+  "mingw-w64-qqc2-desktop-style",
+  "mingw-w64-knotifyconfig",
+  "mingw-w64-ktexteditor",
+  "mingw-w64-purpose",
+]
+not_ahead_of = "mingw-w64-kparts"
+# wait_for_repo = true
+
+### --> KDE END
 
 [[constraints]]
 package = "mingw-w64-python-astroid"
