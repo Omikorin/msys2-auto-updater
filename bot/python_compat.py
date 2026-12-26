@@ -9,15 +9,16 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-import requests
+import httpx2
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
 
-from bot.http import USER_AGENT
+from bot import http
 from bot.models import Candidate, PkgInfo, SkippedItem
 
 log = logging.getLogger(__name__)
+PYPI_URL = "https://pypi.org/pypi"
 
 _DEP_OP_RE = re.compile(r"[<>=!~].*$")
 _PREFIX_RE = re.compile(r"^\$\{?MINGW_PACKAGE_PREFIX\}?-")
@@ -107,17 +108,13 @@ class PyPICache:
         if key in self._cache:
             return self._cache[key]
         try:
-            r = requests.get(
-                f"https://pypi.org/pypi/{pypi_name}/{ver}/json",
-                timeout=15,
-                headers={"User-Agent": USER_AGENT},
-            )
+            r = http.get(f"{PYPI_URL}/{pypi_name}/{ver}/json", timeout=15)
             if r.status_code == 404:
                 self._cache[key] = None
                 return None
             r.raise_for_status()
             info = r.json().get("info", {})
-        except requests.RequestException as exc:
+        except (httpx2.HTTPError, ValueError) as exc:  # ValueError: body is not JSON
             log.warning("PyPI lookup failed for %s==%s: %s", pypi_name, ver, exc)
             return None
         self._cache[key] = info

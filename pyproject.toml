@@ -21,8 +21,8 @@ classifiers = [
   "Topic :: Utilities",
 ]
 dependencies = [
+  "httpx2>=2.13.1",
   "packaging>=26.4",
-  "requests>=2.34.2"
 ]
 
 [project.urls]
