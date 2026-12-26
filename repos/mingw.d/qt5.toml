@@ -1,0 +1,221 @@
+# =============================================================================
+# Qt 5 - 39 packages (14 spine + 25 leaves)
+# Heavy builds stay standalone: base, declarative, multimedia, tools, 3d, doc,
+# pdf, translations, webengine
+# Excluded from wave scan: *-static, *-git
+# =============================================================================
+
+# Uncomment if not already handled globally in repos/mingw.toml or filters.py
+# [ignore]
+# globs = ["mingw-w64-qt5-*-git"]
+
+# -----------------------------------------------------------------------------
+# Spine groups (lockstep; base, declarative, multimedia, tools, and
+# quickcontrols are ungrouped standalone PRs)
+# -----------------------------------------------------------------------------
+
+# Wave 1 helper deps (each only feeds a single leaf branch: 3d, serialbus,
+# virtualkeyboard)
+[groups.qt5-w1-deps]
+mode = "lockstep"
+members = [
+  "mingw-w64-qt5-imageformats",
+  "mingw-w64-qt5-serialport",
+  "mingw-w64-qt5-svg",
+]
+
+# Wave 2 - Tools/Web branch (kept separate from qt5-w2-misc so a failure in
+# gamepad/graphicaleffects won't stall qt5-tools or qt5-webengine)
+[groups.qt5-w2-core]
+mode = "lockstep"
+members = [
+  "mingw-w64-qt5-activeqt",
+  "mingw-w64-qt5-webchannel",
+  "mingw-w64-qt5-location",
+]
+
+# Wave 2 - Remaining non-leaves (each only feeds one branch: quickcontrols,
+# 3d, webglplugin)
+[groups.qt5-w2-misc]
+mode = "lockstep"
+members = [
+  "mingw-w64-qt5-graphicaleffects",
+  "mingw-w64-qt5-gamepad",
+  "mingw-w64-qt5-websockets",
+]
+
+# -----------------------------------------------------------------------------
+# Leaf groups (soft mode so one lagging or broken leaf won't block the others)
+# Standalone leaves (not in any group): qt5-3d, qt5-doc, qt5-pdf,
+# qt5-translations, qt5-webengine
+# -----------------------------------------------------------------------------
+
+[groups.qt5-leaves-base]
+mode = "soft"
+members = [
+  "mingw-w64-qt5-networkauth",
+  "mingw-w64-qt5-script",
+  "mingw-w64-qt5-serialbus",
+]
+
+[groups.qt5-leaves-qml]
+mode = "soft"
+members = [
+  "mingw-w64-qt5-lottie",
+  "mingw-w64-qt5-quick3d",
+  "mingw-w64-qt5-quickcontrols2",
+  "mingw-w64-qt5-quicktimeline",
+  "mingw-w64-qt5-scxml",
+]
+
+[groups.qt5-leaves-decl-misc]
+mode = "soft"
+members = [
+  "mingw-w64-qt5-charts",
+  "mingw-w64-qt5-connectivity",
+  "mingw-w64-qt5-purchasing",
+  "mingw-w64-qt5-remoteobjects",
+  "mingw-w64-qt5-sensors",
+  "mingw-w64-qt5-xmlpatterns",
+]
+
+[groups.qt5-leaves-web]
+mode = "soft"
+members = [
+  "mingw-w64-qt5-webglplugin",
+  "mingw-w64-qt5-webview",
+]
+
+[groups.qt5-leaves-multimedia]
+mode = "soft"
+members = [
+  "mingw-w64-qt5-datavis3d",
+  "mingw-w64-qt5-speech",
+  "mingw-w64-qt5-winextras",
+  "mingw-w64-qt5-virtualkeyboard",
+]
+
+# -----------------------------------------------------------------------------
+# Wave gating
+# Uncomment wait_for_repo = true once supported by bot/planner.py
+# -----------------------------------------------------------------------------
+
+# Wave 1 waits for qt5-base
+[[constraints]]
+packages = [
+  "mingw-w64-qt5-declarative",
+  "mingw-w64-qt5-imageformats",
+  "mingw-w64-qt5-serialport",
+  "mingw-w64-qt5-svg",
+]
+not_ahead_of = "mingw-w64-qt5-base"
+# wait_for_repo = true
+
+# Wave 2 waits for qt5-declarative
+[[constraints]]
+packages = [
+  "mingw-w64-qt5-multimedia",
+  "mingw-w64-qt5-activeqt",
+  "mingw-w64-qt5-webchannel",
+  "mingw-w64-qt5-location",
+  "mingw-w64-qt5-graphicaleffects",
+  "mingw-w64-qt5-gamepad",
+  "mingw-w64-qt5-websockets",
+]
+not_ahead_of = "mingw-w64-qt5-declarative"
+# wait_for_repo = true
+
+# Wave 3: tools waits for qt5-w2-core; quickcontrols waits for qt5-w2-misc
+[[constraints]]
+packages = ["mingw-w64-qt5-tools"]
+not_ahead_of = "mingw-w64-qt5-activeqt"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-qt5-quickcontrols"]
+not_ahead_of = "mingw-w64-qt5-graphicaleffects"
+# wait_for_repo = true
+
+# Tools/Web leaves wait for qt5-tools (webchannel and location are already
+# guaranteed via qt5-w2-core lockstep with activeqt)
+[[constraints]]
+packages = [
+  "mingw-w64-qt5-doc",
+  "mingw-w64-qt5-pdf",
+  "mingw-w64-qt5-translations",
+  "mingw-w64-qt5-webengine",
+]
+not_ahead_of = "mingw-w64-qt5-tools"
+# wait_for_repo = true
+
+# Real cross-branch leaf dependencies (not covered by qt5-multimedia alone)
+[[constraints]]
+packages = ["mingw-w64-qt5-serialbus"]
+not_ahead_of = "mingw-w64-qt5-serialport"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-qt5-3d"]
+not_ahead_of = "mingw-w64-qt5-gamepad"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-qt5-3d"]
+not_ahead_of = "mingw-w64-qt5-imageformats"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-qt5-webglplugin"]
+not_ahead_of = "mingw-w64-qt5-websockets"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-qt5-webview"]
+not_ahead_of = "mingw-w64-qt5-webchannel"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-qt5-virtualkeyboard"]
+not_ahead_of = "mingw-w64-qt5-quickcontrols"
+# wait_for_repo = true
+
+[[constraints]]
+packages = ["mingw-w64-qt5-virtualkeyboard"]
+not_ahead_of = "mingw-w64-qt5-svg"
+# wait_for_repo = true
+
+# Remaining leaves wait until qt5-multimedia finishes so CI focuses on the
+# Wave 0-2 spine first (swap to mingw-w64-qt5-tools to defer past Wave 3 too).
+# Minimal anchors if qt5-multimedia stalls:
+#   qt5-leaves-base       -> mingw-w64-qt5-base (serialbus -> serialport above)
+#   qt5-leaves-qml        -> mingw-w64-qt5-declarative
+#   qt5-leaves-decl-misc  -> mingw-w64-qt5-declarative
+#   qt5-leaves-web        -> (already gated on websockets / webchannel above)
+#   qt5-3d                -> (already gated on gamepad / imageformats above)
+#   qt5-leaves-multimedia -> mingw-w64-qt5-multimedia (required)
+[[constraints]]
+packages = [
+  "mingw-w64-qt5-networkauth",
+  "mingw-w64-qt5-script",
+  "mingw-w64-qt5-serialbus",
+  "mingw-w64-qt5-lottie",
+  "mingw-w64-qt5-quick3d",
+  "mingw-w64-qt5-quickcontrols2",
+  "mingw-w64-qt5-quicktimeline",
+  "mingw-w64-qt5-scxml",
+  "mingw-w64-qt5-charts",
+  "mingw-w64-qt5-connectivity",
+  "mingw-w64-qt5-purchasing",
+  "mingw-w64-qt5-remoteobjects",
+  "mingw-w64-qt5-sensors",
+  "mingw-w64-qt5-xmlpatterns",
+  "mingw-w64-qt5-webglplugin",
+  "mingw-w64-qt5-webview",
+  "mingw-w64-qt5-datavis3d",
+  "mingw-w64-qt5-speech",
+  "mingw-w64-qt5-winextras",
+  "mingw-w64-qt5-virtualkeyboard",
+  "mingw-w64-qt5-3d",
+]
+not_ahead_of = "mingw-w64-qt5-multimedia"
+# wait_for_repo = true
