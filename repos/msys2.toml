@@ -80,6 +80,13 @@ members = [
   "msys2-w32api-runtime",
 ]
 
+[[constraints]]
+packages = [
+  "mingw-w64-cross-compiler-rt",
+  "mingw-w64-cross-clang",
+]
+not_ahead_of = "llvm"
+
 [handlers]
 
 [ignore]
