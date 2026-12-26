@@ -10,6 +10,41 @@
     "status": "failed",
     "version": "1.17.1"
   },
+  "mingw-w64-cross-clang-crt": {
+    "at": "2026-12-26T02:51:18.515010+00:00",
+    "status": "opened",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "mingw-w64-cross-clang-headers": {
+    "at": "2026-12-26T02:51:18.515010+00:00",
+    "status": "opened",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "mingw-w64-cross-crt": {
+    "at": "2026-12-26T02:51:18.515010+00:00",
+    "status": "opened",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "mingw-w64-cross-headers": {
+    "at": "2026-12-26T02:51:18.515010+00:00",
+    "status": "opened",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "mingw-w64-cross-winpthreads": {
+    "at": "2026-12-26T02:51:18.515010+00:00",
+    "status": "opened",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "msys2-w32api-headers": {
+    "at": "2026-12-26T02:51:18.515010+00:00",
+    "status": "opened",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
+  "msys2-w32api-runtime": {
+    "at": "2026-12-26T02:51:18.515010+00:00",
+    "status": "opened",
+    "version": "14.0.0.r854.g8960fd4f0"
+  },
   "python-markdown": {
     "at": "2026-12-25T04:16:28.526865+00:00",
     "status": "opened",
