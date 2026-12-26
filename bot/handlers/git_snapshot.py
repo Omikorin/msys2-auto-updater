@@ -14,9 +14,8 @@ from bot.handlers.common import (
     updpkgsums_error,
 )
 from bot.models import PRPlan, UpdateResult
-from bot.pkgbuild import extract_array, var_ref_regex
+from bot.pkgbuild import extract_array, find_array, var_ref_regex
 
-_SUM_ARRAY_RE = re.compile(r"(^\s*sha256sums=\()(.*?)(\))", re.MULTILINE | re.DOTALL)
 _HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 _UPDPKGSUMS_TIMEOUT = 600
 
@@ -57,11 +56,13 @@ def _rewrite_vars(
 
 
 def _replace_sha256_in_array(text: str, old_sum: str, new_sum: str) -> str | None:
-    m = _SUM_ARRAY_RE.search(text)
-    if not m or m.group(2).count(old_sum) != 1:
+    found = find_array(text, "sha256sums")
+    if found is None:
         return None
-    updated_body = m.group(2).replace(old_sum, new_sum, 1)
-    return text[: m.start(2)] + updated_body + text[m.end(2) :]
+    _, start, end = found
+    if text.count(old_sum, start, end) != 1:
+        return None
+    return text[:start] + text[start:end].replace(old_sum, new_sum) + text[end:]
 
 
 def _refresh_checksums(pkg_dir: Path, extra_env: dict[str, str]) -> str | None:
