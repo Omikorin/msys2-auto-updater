@@ -124,6 +124,13 @@ def main() -> None:
     kept, skipped = filters.filter_candidates(
         candidates, rules, attempted, open_pr_pkgs
     )
+    kept, lockstep_skipped = filters.propagate_lockstep(
+        kept, rules, attempted, open_pr_pkgs, pkgs
+    )
+    reported = {(s.pkg_dir, s.new_ver) for s in skipped}
+    skipped.extend(
+        s for s in lockstep_skipped if (s.pkg_dir, s.new_ver) not in reported
+    )
     kept, py_skipped, inferred_reqs = python_compat.check_repo_python_compat(
         kept, pkgs=pkgs, dir_prefix=repo_cfg.get("dir_prefix", "")
     )
