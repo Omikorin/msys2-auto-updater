@@ -159,9 +159,9 @@
     "version": "3.7.1"
   },
   "mingw-w64-hugo": {
-    "at": "2026-12-25T01:04:14.941878+00:00",
+    "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
-    "version": "0.173.1"
+    "version": "0.173.2"
   },
   "mingw-w64-hyphen": {
     "at": "2026-12-25T22:20:56.050686+00:00",
@@ -403,6 +403,16 @@
     "status": "failed",
     "version": "3.1.17.0"
   },
+  "mingw-w64-perl-datetime-timezone": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "status": "opened",
+    "version": "2.73"
+  },
+  "mingw-w64-perl-io-socket-ssl": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "status": "opened",
+    "version": "2.100"
+  },
   "mingw-w64-perl-readonly": {
     "at": "2026-12-26T17:18:50.227295+00:00",
     "status": "opened",
@@ -463,10 +473,25 @@
     "status": "opened",
     "version": "4.5.0"
   },
+  "mingw-w64-python-coverage": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "status": "opened",
+    "version": "7.18.1"
+  },
   "mingw-w64-python-dotenv": {
     "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
     "version": "1.2.5"
+  },
+  "mingw-w64-python-httpcore2": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "status": "opened",
+    "version": "2.18.4"
+  },
+  "mingw-w64-python-httpx2": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "status": "opened",
+    "version": "2.18.4"
   },
   "mingw-w64-python-hypothesis": {
     "at": "2026-12-26T17:18:50.227295+00:00",
@@ -493,6 +518,11 @@
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
     "version": "7.3.0"
+  },
+  "mingw-w64-python-poetry": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "status": "opened",
+    "version": "2.5.4"
   },
   "mingw-w64-python-pycryptodome": {
     "at": "2026-12-26T22:21:38.099272+00:00",
@@ -535,14 +565,14 @@
     "version": "1.9.16"
   },
   "mingw-w64-python-pyvcd": {
-    "at": "2026-12-27T04:32:00.210082+00:00",
+    "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
-    "version": "0.5.4"
+    "version": "0.5.5"
   },
   "mingw-w64-python-regex": {
-    "at": "2026-12-27T04:32:00.210082+00:00",
+    "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
-    "version": "2026.12.28"
+    "version": "2026.12.31"
   },
   "mingw-w64-python-rpds-py": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -554,6 +584,11 @@
     "status": "opened",
     "version": "4.0.3"
   },
+  "mingw-w64-python-texttable": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "status": "opened",
+    "version": "1.7.7"
+  },
   "mingw-w64-python-trustme": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/t/trustme/trustme-1.3.0.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
@@ -561,9 +596,9 @@
     "version": "1.3.0"
   },
   "mingw-w64-python-turbohtml": {
-    "at": "2026-12-25T13:34:09.054315+00:00",
+    "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
-    "version": "1.18.1"
+    "version": "1.18.2"
   },
   "mingw-w64-python-types-python-dateutil": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -575,10 +610,22 @@
     "status": "opened",
     "version": "6.0.12.20261226"
   },
+  "mingw-w64-python-url-normalize": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "reason": "pyproject_new_build_dep:wheel",
+    "status": "failed",
+    "version": "4.1.0"
+  },
   "mingw-w64-python-xpra": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
     "version": "7.0.3"
+  },
+  "mingw-w64-python-zxing-cpp": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "reason": "pyproject_new_build_dep:wheel",
+    "status": "failed",
+    "version": "3.2.3"
   },
   "mingw-w64-qownnotes": {
     "at": "2026-12-26T19:04:23.028723+00:00",
@@ -676,6 +723,11 @@
     "reason": "updpkgsums failed: ==> ERROR: Failure while calculating surrealdb git checksum |     Aborting... | ==> ERROR: Failed to generate new checksums",
     "status": "failed",
     "version": "4.1.5"
+  },
+  "mingw-w64-tetgen": {
+    "at": "2026-12-28T22:41:19.762435+00:00",
+    "status": "opened",
+    "version": "1.6.3"
   },
   "mingw-w64-tixi": {
     "at": "2026-12-25T22:52:32.532914+00:00",
