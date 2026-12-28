@@ -45,6 +45,16 @@
     "status": "opened",
     "version": "14.0.0.r854.g8960fd4f0"
   },
+  "ngtcp2": {
+    "at": "2026-12-28T22:42:39.053153+00:00",
+    "status": "opened",
+    "version": "1.27.1"
+  },
+  "perl-io-socket-ssl": {
+    "at": "2026-12-28T22:42:39.053153+00:00",
+    "status": "opened",
+    "version": "2.100"
+  },
   "python-imagesize": {
     "at": "2026-12-26T17:20:28.553791+00:00",
     "status": "opened",
@@ -54,5 +64,10 @@
     "at": "2026-12-25T04:16:28.526865+00:00",
     "status": "opened",
     "version": "3.11.5"
+  },
+  "rsync": {
+    "at": "2026-12-28T22:42:39.053153+00:00",
+    "status": "opened",
+    "version": "3.5.3"
   }
 }
