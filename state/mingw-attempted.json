@@ -4,6 +4,11 @@
     "status": "opened",
     "version": "1.2.2"
   },
+  "mingw-w64-accesskit-c": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.24.0"
+  },
   "mingw-w64-arke": {
     "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
@@ -457,6 +462,11 @@
     "status": "opened",
     "version": "7.2.8"
   },
+  "mingw-w64-python-annotated-types": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.9.0"
+  },
   "mingw-w64-python-archinfo": {
     "at": "2026-12-25T03:25:40.791743+00:00",
     "status": "opened",
@@ -487,6 +497,12 @@
     "status": "opened",
     "version": "7.18.1"
   },
+  "mingw-w64-python-csv23": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/c/csv23/csv23-0.4.1.zip |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.4.1"
+  },
   "mingw-w64-python-dotenv": {
     "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
@@ -513,6 +529,11 @@
     "status": "opened",
     "version": "2.0.2"
   },
+  "mingw-w64-python-json5": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.18.0"
+  },
   "mingw-w64-python-jsonpointer": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
@@ -522,6 +543,21 @@
     "at": "2026-12-26T17:18:50.227295+00:00",
     "status": "opened",
     "version": "2.21.3"
+  },
+  "mingw-w64-python-markdown-math": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.11"
+  },
+  "mingw-w64-python-optking": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.5.0"
+  },
+  "mingw-w64-python-optree": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.20.0"
   },
   "mingw-w64-python-plotly": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -568,6 +604,12 @@
     "status": "opened",
     "version": "3.8.1"
   },
+  "mingw-w64-python-pyrsistent": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/p/pyrsistent/pyrsistent-0.21.0.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.21.0"
+  },
   "mingw-w64-python-python-discovery": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
@@ -577,6 +619,11 @@
     "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
     "version": "0.5.5"
+  },
+  "mingw-w64-python-qstylizer": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.3.0"
   },
   "mingw-w64-python-regex": {
     "at": "2026-12-28T22:41:19.762435+00:00",
@@ -608,6 +655,11 @@
     "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
     "version": "1.18.2"
+  },
+  "mingw-w64-python-typer": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.30.3"
   },
   "mingw-w64-python-types-python-dateutil": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -787,6 +839,16 @@
     "at": "2026-12-27T04:32:00.210082+00:00",
     "status": "opened",
     "version": "3.3.0"
+  },
+  "mingw-w64-vsgpoints": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.7.0"
+  },
+  "mingw-w64-vsgqt": {
+    "at": "2026-12-29T03:33:17.450406+00:00",
+    "status": "opened",
+    "version": "0.5.0"
   },
   "mingw-w64-vsgxchange": {
     "at": "2026-12-26T17:18:50.227295+00:00",
