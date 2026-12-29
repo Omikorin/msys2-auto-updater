@@ -204,6 +204,11 @@
     "status": "opened",
     "version": "1.14.1"
   },
+  "mingw-w64-gles-headers": {
+    "at": "2026-12-29T19:55:38.812838+00:00",
+    "status": "opened",
+    "version": "3.2.r1097.6af574a"
+  },
   "mingw-w64-goffice": {
     "at": "2026-12-25T22:20:56.050686+00:00",
     "status": "opened",
@@ -241,6 +246,11 @@
     "status": "opened",
     "version": "0.173.2"
   },
+  "mingw-w64-hypercorn": {
+    "at": "2026-12-29T19:55:38.812838+00:00",
+    "status": "opened",
+    "version": "0.19.0"
+  },
   "mingw-w64-hyphen": {
     "at": "2026-12-25T22:20:56.050686+00:00",
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://downloads.sourceforge.net/hunspell/hyphen-2.8.10.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
@@ -251,6 +261,11 @@
     "at": "2026-12-25T03:25:40.791743+00:00",
     "status": "opened",
     "version": "1.11.1"
+  },
+  "mingw-w64-jaq": {
+    "at": "2026-12-29T19:55:38.812838+00:00",
+    "status": "opened",
+    "version": "3.3.0"
   },
   "mingw-w64-jbig2enc": {
     "at": "2026-12-29T03:44:01.012999+00:00",
@@ -355,6 +370,11 @@
     "at": "2026-12-25T14:19:01.493122+00:00",
     "status": "opened",
     "version": "1.8.0"
+  },
+  "mingw-w64-libpaper": {
+    "at": "2026-12-29T19:55:38.812838+00:00",
+    "status": "opened",
+    "version": "2.3.1"
   },
   "mingw-w64-libplist": {
     "at": "2026-12-27T04:32:00.210082+00:00",
@@ -818,10 +838,15 @@
     "status": "opened",
     "version": "1.18.2"
   },
-  "mingw-w64-python-typer": {
-    "at": "2026-12-29T03:33:17.450406+00:00",
+  "mingw-w64-python-typeguard": {
+    "at": "2026-12-29T19:55:38.812838+00:00",
     "status": "opened",
-    "version": "0.30.3"
+    "version": "4.8.0"
+  },
+  "mingw-w64-python-typer": {
+    "at": "2026-12-29T19:55:38.812838+00:00",
+    "status": "opened",
+    "version": "0.31.0"
   },
   "mingw-w64-python-types-python-dateutil": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -1004,9 +1029,9 @@
     "version": "1.12.7"
   },
   "mingw-w64-tomlplusplus": {
-    "at": "2026-12-25T05:04:24.094951+00:00",
+    "at": "2026-12-29T19:55:38.812838+00:00",
     "status": "opened",
-    "version": "3.5.2"
+    "version": "3.5.3"
   },
   "mingw-w64-turbo": {
     "at": "2026-12-29T14:27:50.590598+00:00",
