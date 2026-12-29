@@ -620,7 +620,7 @@
     "version": "6.0.12.20261226"
   },
   "mingw-w64-python-url-normalize": {
-    "at": "2026-12-28T22:41:19.762435+00:00",
+    "at": "2026-12-29T01:01:28.617910+00:00",
     "reason": "pyproject_new_build_dep:wheel",
     "status": "failed",
     "version": "4.1.0"
@@ -631,7 +631,7 @@
     "version": "7.0.3"
   },
   "mingw-w64-python-zxing-cpp": {
-    "at": "2026-12-28T22:41:19.762435+00:00",
+    "at": "2026-12-29T01:01:28.617910+00:00",
     "reason": "pyproject_new_build_dep:wheel",
     "status": "failed",
     "version": "3.2.3"
