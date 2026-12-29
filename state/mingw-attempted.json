@@ -257,6 +257,11 @@
     "status": "failed",
     "version": "2.8.10"
   },
+  "mingw-w64-icestorm": {
+    "at": "2026-12-29T21:12:16.209249+00:00",
+    "status": "opened",
+    "version": "0.0.r882.3e2956f"
+  },
   "mingw-w64-iir": {
     "at": "2026-12-25T03:25:40.791743+00:00",
     "status": "opened",
@@ -397,6 +402,11 @@
     "status": "failed",
     "version": "1.10.5"
   },
+  "mingw-w64-libusb-compat": {
+    "at": "2026-12-29T21:12:16.209249+00:00",
+    "status": "opened",
+    "version": "r108.aa8ee41"
+  },
   "mingw-w64-libxisf": {
     "at": "2026-12-25T01:25:55.865412+00:00",
     "status": "opened",
@@ -423,6 +433,11 @@
     "status": "opened",
     "version": "1.10.0"
   },
+  "mingw-w64-lldb-mi": {
+    "at": "2026-12-29T21:12:16.209249+00:00",
+    "status": "opened",
+    "version": "r107.66d422a"
+  },
   "mingw-w64-log4cpp": {
     "at": "2026-12-25T22:20:56.050686+00:00",
     "status": "opened",
@@ -448,6 +463,11 @@
     "at": "2026-12-25T14:41:11.900728+00:00",
     "status": "opened",
     "version": "1.12.0"
+  },
+  "mingw-w64-m68k-apple-macos-binutils": {
+    "at": "2026-12-29T21:12:16.209249+00:00",
+    "status": "opened",
+    "version": "r1230.195f854709"
   },
   "mingw-w64-manifold": {
     "at": "2026-12-25T14:41:11.900728+00:00",
@@ -483,6 +503,11 @@
     "at": "2026-12-27T04:32:00.210082+00:00",
     "status": "opened",
     "version": "4.9.0"
+  },
+  "mingw-w64-mman-win32": {
+    "at": "2026-12-29T21:12:16.209249+00:00",
+    "status": "opened",
+    "version": "r41.bdfc71d"
   },
   "mingw-w64-moor": {
     "at": "2026-12-25T03:56:37.223027+00:00",
@@ -592,6 +617,11 @@
     "at": "2026-12-25T20:55:36.282906+00:00",
     "status": "opened",
     "version": "4.24.1"
+  },
+  "mingw-w64-pkgconf": {
+    "at": "2026-12-29T21:12:16.209249+00:00",
+    "status": "opened",
+    "version": "3.0.12"
   },
   "mingw-w64-powersession-rs": {
     "at": "2026-12-25T01:57:25.027566+00:00",
