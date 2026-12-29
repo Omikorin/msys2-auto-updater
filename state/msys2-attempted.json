@@ -5,10 +5,9 @@
     "version": "1.12.0"
   },
   "maturin": {
-    "at": "2026-12-26T17:20:28.553791+00:00",
-    "reason": "pyproject_new_build_dep:setuptools",
-    "status": "failed",
-    "version": "1.17.1"
+    "at": "2026-12-29T00:58:54.448878+00:00",
+    "status": "opened",
+    "version": "1.17.2"
   },
   "mingw-w64-cross-clang-crt": {
     "at": "2026-12-28T22:48:49.392001+00:00",
