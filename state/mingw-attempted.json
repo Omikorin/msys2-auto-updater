@@ -225,6 +225,11 @@
     "status": "opened",
     "version": "1.127.1"
   },
+  "mingw-w64-libad9361-iio": {
+    "at": "2026-12-29T12:51:03.868087+00:00",
+    "status": "opened",
+    "version": "0.4.0"
+  },
   "mingw-w64-libbluray": {
     "at": "2026-12-25T01:25:55.865412+00:00",
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://download.videolan.org/pub/videolan/libbluray/1.5.1/libbluray-1.5.1.tar.xz |     Aborting... | ==> ERROR: Failed to generate new checksums",
@@ -246,6 +251,12 @@
     "status": "opened",
     "version": "6.2.2"
   },
+  "mingw-w64-libelf": {
+    "at": "2026-12-29T12:51:03.868087+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://fossies.org/linux/misc/old/libelf-0.197.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.197"
+  },
   "mingw-w64-libgovirt": {
     "at": "2026-12-25T05:04:24.094951+00:00",
     "status": "opened",
@@ -260,6 +271,11 @@
     "at": "2026-12-25T22:52:32.532914+00:00",
     "status": "opened",
     "version": "4.6.0"
+  },
+  "mingw-w64-libimobiledevice-glue": {
+    "at": "2026-12-29T12:51:03.868087+00:00",
+    "status": "opened",
+    "version": "1.4.0"
   },
   "mingw-w64-libint2": {
     "at": "2026-12-26T19:04:23.028723+00:00",
@@ -364,6 +380,11 @@
     "status": "opened",
     "version": "1.05"
   },
+  "mingw-w64-mgba": {
+    "at": "2026-12-29T12:51:03.868087+00:00",
+    "status": "opened",
+    "version": "0.11.0"
+  },
   "mingw-w64-mimalloc": {
     "at": "2026-12-25T01:57:25.027566+00:00",
     "status": "opened",
@@ -442,6 +463,12 @@
     "status": "failed",
     "version": "3.1.17.0"
   },
+  "mingw-w64-passagemath-ppl": {
+    "at": "2026-12-29T12:51:03.868087+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/p/passagemath-ppl/passagemath_ppl-0.10.0.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.10.0"
+  },
   "mingw-w64-perl-datetime-timezone": {
     "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
@@ -517,6 +544,11 @@
     "status": "opened",
     "version": "4.5.0"
   },
+  "mingw-w64-python-coloredlogs": {
+    "at": "2026-12-29T12:51:03.868087+00:00",
+    "status": "opened",
+    "version": "15.0.2"
+  },
   "mingw-w64-python-coverage": {
     "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
@@ -532,6 +564,11 @@
     "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
     "version": "1.2.5"
+  },
+  "mingw-w64-python-flask-cors": {
+    "at": "2026-12-29T12:51:03.868087+00:00",
+    "status": "opened",
+    "version": "6.1.0"
   },
   "mingw-w64-python-httpcore2": {
     "at": "2026-12-28T22:41:19.762435+00:00",
@@ -593,6 +630,11 @@
     "at": "2026-12-28T22:41:19.762435+00:00",
     "status": "opened",
     "version": "2.5.4"
+  },
+  "mingw-w64-python-pybase64": {
+    "at": "2026-12-29T12:51:03.868087+00:00",
+    "status": "opened",
+    "version": "1.6.0"
   },
   "mingw-w64-python-pycryptodome": {
     "at": "2026-12-26T22:21:38.099272+00:00",
@@ -692,9 +734,9 @@
     "version": "2.9.0.20261223"
   },
   "mingw-w64-python-types-pyyaml": {
-    "at": "2026-12-26T13:19:44.604623+00:00",
+    "at": "2026-12-29T12:51:03.868087+00:00",
     "status": "opened",
-    "version": "6.0.12.20261226"
+    "version": "6.0.12.20261229"
   },
   "mingw-w64-python-url-normalize": {
     "at": "2026-12-29T01:01:28.617910+00:00",
