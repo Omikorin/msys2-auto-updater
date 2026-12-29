@@ -65,6 +65,12 @@
     "status": "opened",
     "version": "2.4.6"
   },
+  "mingw-w64-cjose": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/OpenIDC/cjose/releases/download/v0.8.1/cjose-0.8.1.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.8.1"
+  },
   "mingw-w64-clip": {
     "at": "2026-12-25T03:25:40.791743+00:00",
     "status": "opened",
@@ -143,9 +149,9 @@
     "version": "1.6.7"
   },
   "mingw-w64-frei0r-plugins": {
-    "at": "2026-12-25T13:34:09.054315+00:00",
+    "at": "2026-12-29T14:27:50.590598+00:00",
     "status": "opened",
-    "version": "3.9.2"
+    "version": "3.10.0"
   },
   "mingw-w64-geographiclib": {
     "at": "2026-12-26T17:18:50.227295+00:00",
@@ -166,6 +172,12 @@
     "at": "2026-12-25T22:20:56.050686+00:00",
     "status": "opened",
     "version": "0.10.63"
+  },
+  "mingw-w64-gplugin": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading gplugin hg repo |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.44.2"
   },
   "mingw-w64-granite": {
     "at": "2026-12-25T03:25:40.791743+00:00",
@@ -224,6 +236,11 @@
     "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
     "version": "1.127.1"
+  },
+  "mingw-w64-lazygit": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "status": "opened",
+    "version": "0.69.0"
   },
   "mingw-w64-libad9361-iio": {
     "at": "2026-12-29T12:51:03.868087+00:00",
@@ -291,6 +308,12 @@
     "at": "2026-12-25T05:04:24.094951+00:00",
     "status": "opened",
     "version": "0.8.2"
+  },
+  "mingw-w64-libnova": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://downloads.sourceforge.net/sourceforge/libnova/libnova-0.16.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.16"
   },
   "mingw-w64-libosmpbf": {
     "at": "2026-12-25T14:19:01.493122+00:00",
@@ -375,6 +398,11 @@
     "status": "opened",
     "version": "3.5.5"
   },
+  "mingw-w64-mathilda": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "status": "opened",
+    "version": "0.7552"
+  },
   "mingw-w64-maturin": {
     "at": "2026-12-29T01:36:20.368556+00:00",
     "status": "opened",
@@ -404,6 +432,11 @@
     "at": "2026-12-25T03:56:37.223027+00:00",
     "status": "opened",
     "version": "2.20.0"
+  },
+  "mingw-w64-mtools": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "status": "opened",
+    "version": "4.0.51"
   },
   "mingw-w64-neocmakelsp": {
     "at": "2026-12-25T05:04:24.094951+00:00",
@@ -929,6 +962,11 @@
     "status": "opened",
     "version": "3.5.2"
   },
+  "mingw-w64-turbo": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "status": "opened",
+    "version": "2.11.18"
+  },
   "mingw-w64-uasm": {
     "at": "2026-12-25T04:36:22.414550+00:00",
     "status": "opened",
@@ -943,6 +981,12 @@
     "at": "2026-12-29T00:03:34.922798+00:00",
     "status": "opened",
     "version": "5.0.2"
+  },
+  "mingw-w64-vala": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://download.gnome.org/sources/vala/0.57/vala-0.57.0.tar.xz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "0.57.0"
   },
   "mingw-w64-vestige": {
     "at": "2026-12-25T02:39:47.591427+00:00",
@@ -1003,6 +1047,11 @@
     "at": "2026-12-25T22:20:56.050686+00:00",
     "status": "opened",
     "version": "5.9.6"
+  },
+  "mingw-w64-xevd": {
+    "at": "2026-12-29T14:27:50.590598+00:00",
+    "status": "opened",
+    "version": "0.8.0"
   },
   "mingw-w64-xlsxio": {
     "at": "2026-12-25T13:34:09.054315+00:00",
