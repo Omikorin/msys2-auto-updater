@@ -54,6 +54,11 @@
     "status": "opened",
     "version": "2.100"
   },
+  "pkgconf": {
+    "at": "2026-12-29T21:13:53.703411+00:00",
+    "status": "opened",
+    "version": "3.0.12"
+  },
   "python-imagesize": {
     "at": "2026-12-26T17:20:28.553791+00:00",
     "status": "opened",
