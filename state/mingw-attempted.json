@@ -56,9 +56,9 @@
     "version": "0.3.14"
   },
   "mingw-w64-castxml": {
-    "at": "2026-12-29T03:44:01.012999+00:00",
+    "at": "2026-12-29T13:46:08.636731+00:00",
     "status": "opened",
-    "version": "0.9.0"
+    "version": "0.9.1"
   },
   "mingw-w64-charls": {
     "at": "2026-12-27T04:32:00.210082+00:00",
@@ -229,6 +229,11 @@
     "at": "2026-12-29T12:51:03.868087+00:00",
     "status": "opened",
     "version": "0.4.0"
+  },
+  "mingw-w64-libatomic_ops": {
+    "at": "2026-12-29T13:46:08.636731+00:00",
+    "status": "opened",
+    "version": "7.10.2"
   },
   "mingw-w64-libbluray": {
     "at": "2026-12-25T01:25:55.865412+00:00",
@@ -872,6 +877,11 @@
     "status": "opened",
     "version": "26.3"
   },
+  "mingw-w64-streamlink": {
+    "at": "2026-12-29T13:46:08.636731+00:00",
+    "status": "opened",
+    "version": "8.7.0"
+  },
   "mingw-w64-sundials": {
     "at": "2026-12-27T04:32:00.210082+00:00",
     "status": "opened",
@@ -893,10 +903,21 @@
     "status": "opened",
     "version": "1.6.3"
   },
+  "mingw-w64-thorvg": {
+    "at": "2026-12-29T13:46:08.636731+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/thorvg/thorvg/releases/download/v1.2.0/thorvg-1.2.0.tar.xz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "1.2.0"
+  },
   "mingw-w64-tixi": {
     "at": "2026-12-25T22:52:32.532914+00:00",
     "status": "opened",
     "version": "3.3.2"
+  },
+  "mingw-w64-tmxlite": {
+    "at": "2026-12-29T13:46:08.636731+00:00",
+    "status": "opened",
+    "version": "1.5.0"
   },
   "mingw-w64-tombi": {
     "at": "2026-12-26T13:19:44.604623+00:00",
@@ -972,6 +993,11 @@
     "at": "2026-12-25T13:34:09.054315+00:00",
     "status": "opened",
     "version": "52.0.1"
+  },
+  "mingw-w64-watchexec": {
+    "at": "2026-12-29T13:46:08.636731+00:00",
+    "status": "opened",
+    "version": "2.10.0"
   },
   "mingw-w64-wolfssl": {
     "at": "2026-12-25T22:20:56.050686+00:00",
