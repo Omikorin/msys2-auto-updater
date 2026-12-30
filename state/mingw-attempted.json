@@ -413,10 +413,9 @@
     "version": "0.2.18"
   },
   "mingw-w64-libxml++": {
-    "at": "2026-12-25T01:25:55.865412+00:00",
-    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://download.gnome.org/sources/libxml++/3.2/libxml++-3.2.6.tar.xz |     Aborting... | ==> ERROR: Failed to generate new checksums",
-    "status": "failed",
-    "version": "3.2.6"
+    "at": "2026-12-30T01:12:32.368469+00:00",
+    "status": "opened",
+    "version": "5.6.1"
   },
   "mingw-w64-libxsmm": {
     "at": "2026-12-25T22:20:56.050686+00:00",
