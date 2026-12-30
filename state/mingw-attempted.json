@@ -858,7 +858,7 @@
     "version": "0.20.0"
   },
   "mingw-w64-python-pacdb": {
-    "at": "2026-12-30T14:02:42.265241+00:00",
+    "at": "2026-12-30T14:09:31.032243+00:00",
     "reason": "pyproject_new_build_dep:hatchling",
     "status": "failed",
     "version": "0.3.0"
