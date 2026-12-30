@@ -31,6 +31,7 @@ git_min_days = 30  # update packages like 1.2.r74.ga0918e8 once upstream is this
 open_as_draft = true
 # packages allowed to cross a major version boundary (monthly majors / CalVer year rollovers)
 allow_major_globs = [
+  "mingw-w64-libuninameslist",
   "mingw-w64-wasmtime",
   "mingw-w64-zathura*",
 ]
