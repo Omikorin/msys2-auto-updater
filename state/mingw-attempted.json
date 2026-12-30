@@ -209,6 +209,11 @@
     "status": "opened",
     "version": "3.2.r1097.6af574a"
   },
+  "mingw-w64-gnumeric": {
+    "at": "2026-12-30T01:37:27.993637+00:00",
+    "status": "opened",
+    "version": "1.12.63"
+  },
   "mingw-w64-goffice": {
     "at": "2026-12-25T22:20:56.050686+00:00",
     "status": "opened",
@@ -411,6 +416,11 @@
     "at": "2026-12-29T21:12:16.209249+00:00",
     "status": "opened",
     "version": "r108.aa8ee41"
+  },
+  "mingw-w64-libvpl": {
+    "at": "2026-12-30T01:37:27.993637+00:00",
+    "status": "opened",
+    "version": "2023.4.0"
   },
   "mingw-w64-libxisf": {
     "at": "2026-12-25T01:25:55.865412+00:00",
@@ -954,6 +964,11 @@
     "reason": "pyproject_new_build_dep:wheel",
     "status": "failed",
     "version": "3.2.3"
+  },
+  "mingw-w64-qbittorrent": {
+    "at": "2026-12-30T01:37:27.993637+00:00",
+    "status": "opened",
+    "version": "5.3.2"
   },
   "mingw-w64-qoi": {
     "at": "2026-12-30T00:26:44.032660+00:00",
