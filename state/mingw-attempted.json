@@ -769,20 +769,25 @@
     "status": "opened",
     "version": "10.0.10"
   },
+  "mingw-w64-python-asyncssh": {
+    "at": "2026-12-30T23:41:32.853535+00:00",
+    "status": "opened",
+    "version": "2.26.0"
+  },
   "mingw-w64-python-autopep8": {
     "at": "2026-12-26T17:18:50.227295+00:00",
     "status": "opened",
     "version": "2.4.0"
   },
   "mingw-w64-python-boto3": {
-    "at": "2026-12-30T00:26:44.032660+00:00",
+    "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
-    "version": "1.45.10"
+    "version": "1.45.11"
   },
   "mingw-w64-python-botocore": {
-    "at": "2026-12-30T00:26:44.032660+00:00",
+    "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
-    "version": "1.45.10"
+    "version": "1.45.11"
   },
   "mingw-w64-python-cmd2": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -811,9 +816,9 @@
     "version": "1.2.5"
   },
   "mingw-w64-python-fastapi": {
-    "at": "2026-12-30T18:26:20.217681+00:00",
+    "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
-    "version": "0.170.7"
+    "version": "0.170.8"
   },
   "mingw-w64-python-flask-cors": {
     "at": "2026-12-29T12:51:03.868087+00:00",
@@ -827,9 +832,9 @@
     "version": "1.1.0"
   },
   "mingw-w64-python-geographiclib": {
-    "at": "2026-12-30T00:26:44.032660+00:00",
+    "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
-    "version": "2.2"
+    "version": "2.2.1"
   },
   "mingw-w64-python-httpcore2": {
     "at": "2026-12-28T22:41:19.762435+00:00",
@@ -867,10 +872,21 @@
     "status": "opened",
     "version": "2.21.3"
   },
+  "mingw-w64-python-lsp-ruff": {
+    "at": "2026-12-30T23:41:32.853535+00:00",
+    "status": "opened",
+    "version": "2.3.5"
+  },
   "mingw-w64-python-markdown-math": {
     "at": "2026-12-29T03:33:17.450406+00:00",
     "status": "opened",
     "version": "0.11"
+  },
+  "mingw-w64-python-nuitka": {
+    "at": "2026-12-30T23:41:32.853535+00:00",
+    "reason": "pyproject_new_build_dep:wheel",
+    "status": "failed",
+    "version": "4.5"
   },
   "mingw-w64-python-optking": {
     "at": "2026-12-29T03:33:17.450406+00:00",
@@ -991,9 +1007,9 @@
     "version": "2026.12.2"
   },
   "mingw-w64-python-sqlmodel": {
-    "at": "2026-12-30T18:26:20.217681+00:00",
+    "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
-    "version": "0.0.64"
+    "version": "0.0.67"
   },
   "mingw-w64-python-sse-starlette": {
     "at": "2026-12-30T14:02:42.265241+00:00",
@@ -1022,9 +1038,9 @@
     "version": "4.8.0"
   },
   "mingw-w64-python-typer": {
-    "at": "2026-12-30T18:26:20.217681+00:00",
+    "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
-    "version": "0.33.0"
+    "version": "0.34.0"
   },
   "mingw-w64-python-types-python-dateutil": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -1041,6 +1057,11 @@
     "reason": "pyproject_new_build_dep:wheel",
     "status": "failed",
     "version": "4.1.0"
+  },
+  "mingw-w64-python-wcwidth": {
+    "at": "2026-12-30T23:41:32.853535+00:00",
+    "status": "opened",
+    "version": "0.9.7"
   },
   "mingw-w64-python-webcolors": {
     "at": "2026-12-30T01:23:26.284005+00:00",
