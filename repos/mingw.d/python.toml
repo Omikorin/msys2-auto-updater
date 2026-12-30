@@ -35,13 +35,6 @@ members = [
   "mingw-w64-python-aiormq",
 ]
 
-[groups.fastapi]
-mode = "soft"
-members = [
-  "mingw-w64-python-fastapi",
-  "mingw-w64-python-sqlmodel",
-]
-
 [groups.pylint]
 mode = "soft"
 members = [
@@ -62,6 +55,13 @@ members = [
   "mingw-w64-sip",
   "mingw-w64-pyqt5-sip",
   "mingw-w64-pyqt6-sip",
+]
+
+[groups.sqlmodel]
+mode = "soft"
+members = [
+  "mingw-w64-python-sqlmodel",
+  "mingw-w64-python-sqlalchemy",
 ]
 
 [[constraints]]
