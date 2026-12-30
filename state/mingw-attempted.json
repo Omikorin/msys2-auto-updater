@@ -76,6 +76,11 @@
     "status": "opened",
     "version": "2.4.6"
   },
+  "mingw-w64-chicken": {
+    "at": "2026-12-30T03:20:44.044350+00:00",
+    "status": "opened",
+    "version": "6.1.0"
+  },
   "mingw-w64-cjose": {
     "at": "2026-12-29T14:27:50.590598+00:00",
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/OpenIDC/cjose/releases/download/v0.8.1/cjose-0.8.1.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
@@ -128,15 +133,20 @@
     "status": "failed",
     "version": "3.5.30.1"
   },
+  "mingw-w64-dlib": {
+    "at": "2026-12-30T03:20:44.044350+00:00",
+    "status": "opened",
+    "version": "20.1"
+  },
   "mingw-w64-dragon-media-backend": {
     "at": "2026-12-29T03:44:01.012999+00:00",
     "status": "opened",
     "version": "0.91.0"
   },
   "mingw-w64-drmingw": {
-    "at": "2026-12-25T21:15:56.946187+00:00",
+    "at": "2026-12-30T03:20:44.044350+00:00",
     "status": "opened",
-    "version": "0.9.14"
+    "version": "1.0.0"
   },
   "mingw-w64-ecpprog": {
     "at": "2026-12-29T17:02:43.444806+00:00",
@@ -174,6 +184,11 @@
     "status": "opened",
     "version": "9.0.2"
   },
+  "mingw-w64-flatbuffers": {
+    "at": "2026-12-30T03:20:44.044350+00:00",
+    "status": "opened",
+    "version": "26.12.11"
+  },
   "mingw-w64-fontconfig": {
     "at": "2026-12-29T16:39:38.705403+00:00",
     "status": "opened",
@@ -188,6 +203,11 @@
     "at": "2026-12-29T14:27:50.590598+00:00",
     "status": "opened",
     "version": "3.10.0"
+  },
+  "mingw-w64-frontistr": {
+    "at": "2026-12-30T03:20:44.044350+00:00",
+    "status": "opened",
+    "version": "6.0"
   },
   "mingw-w64-geographiclib": {
     "at": "2026-12-26T17:18:50.227295+00:00",
@@ -286,6 +306,11 @@
     "at": "2026-12-29T03:44:01.012999+00:00",
     "status": "opened",
     "version": "0.33"
+  },
+  "mingw-w64-json-fortran": {
+    "at": "2026-12-30T03:20:44.044350+00:00",
+    "status": "opened",
+    "version": "10.2.0"
   },
   "mingw-w64-kdstatemachineeditor": {
     "at": "2026-12-25T03:56:37.223027+00:00",
@@ -411,6 +436,17 @@
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/saitoha/libsixel/archive/v1.10.5/v1.10.5.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
     "status": "failed",
     "version": "1.10.5"
+  },
+  "mingw-w64-libunibreak": {
+    "at": "2026-12-30T03:20:44.044350+00:00",
+    "status": "opened",
+    "version": "8.0"
+  },
+  "mingw-w64-libuninameslist": {
+    "at": "2026-12-30T03:20:44.044350+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/fontforge/libuninameslist/releases/download/20261216/libuninameslist-dist-20261216.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "20261216"
   },
   "mingw-w64-libusb-compat": {
     "at": "2026-12-29T21:12:16.209249+00:00",
