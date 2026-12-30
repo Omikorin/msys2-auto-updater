@@ -391,6 +391,11 @@
     "status": "failed",
     "version": "0.197"
   },
+  "mingw-w64-libgeotiff": {
+    "at": "2026-12-30T18:38:48.855449+00:00",
+    "status": "opened",
+    "version": "1.7.5"
+  },
   "mingw-w64-libgovirt": {
     "at": "2026-12-25T05:04:24.094951+00:00",
     "status": "opened",
@@ -451,6 +456,11 @@
     "at": "2026-12-27T04:32:00.210082+00:00",
     "status": "opened",
     "version": "5.22.0"
+  },
+  "mingw-w64-libserdes": {
+    "at": "2026-12-30T18:38:48.855449+00:00",
+    "status": "opened",
+    "version": "8.4.2"
   },
   "mingw-w64-libsixel": {
     "at": "2026-12-25T03:56:37.223027+00:00",
@@ -589,6 +599,11 @@
     "at": "2026-12-29T16:39:38.705403+00:00",
     "status": "opened",
     "version": "23.3.0"
+  },
+  "mingw-w64-msitools": {
+    "at": "2026-12-30T18:38:48.855449+00:00",
+    "status": "opened",
+    "version": "0.107"
   },
   "mingw-w64-mtools": {
     "at": "2026-12-29T14:27:50.590598+00:00",
@@ -1185,10 +1200,10 @@
     "version": "9.4.0"
   },
   "mingw-w64-surrealdb": {
-    "at": "2026-12-26T19:04:23.028723+00:00",
+    "at": "2026-12-30T18:38:48.855449+00:00",
     "reason": "updpkgsums failed: ==> ERROR: Failure while calculating surrealdb git checksum |     Aborting... | ==> ERROR: Failed to generate new checksums",
     "status": "failed",
-    "version": "4.1.5"
+    "version": "4.1.6"
   },
   "mingw-w64-tetgen": {
     "at": "2026-12-28T22:41:19.762435+00:00",
@@ -1200,6 +1215,11 @@
     "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://github.com/thorvg/thorvg/releases/download/v1.2.0/thorvg-1.2.0.tar.xz |     Aborting... | ==> ERROR: Failed to generate new checksums",
     "status": "failed",
     "version": "1.2.0"
+  },
+  "mingw-w64-tinyexpr": {
+    "at": "2026-12-30T18:38:48.855449+00:00",
+    "status": "opened",
+    "version": "1.2"
   },
   "mingw-w64-tixi": {
     "at": "2026-12-25T22:52:32.532914+00:00",
@@ -1248,9 +1268,9 @@
     "version": "0.57.0"
   },
   "mingw-w64-vestige": {
-    "at": "2026-12-25T02:39:47.591427+00:00",
+    "at": "2026-12-30T18:38:48.855449+00:00",
     "status": "opened",
-    "version": "7.2.3"
+    "version": "7.3.0"
   },
   "mingw-w64-vk-bootstrap": {
     "at": "2026-12-25T02:39:47.591427+00:00",
