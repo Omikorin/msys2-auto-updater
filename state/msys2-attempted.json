@@ -1,4 +1,10 @@
 {
+  "autoconf-archive": {
+    "at": "2026-12-30T00:28:37.864670+00:00",
+    "reason": "updpkgsums failed: 100 715.9k 100 715.9k   0      0  1.57M      0                              0 | ==> ERROR: msys-autoconf-archive-2026.12.26.patch was not found in the build directory and is not a URL. | ==> ERROR: Failed to generate new checksums",
+    "status": "failed",
+    "version": "2026.12.26"
+  },
   "lz4": {
     "at": "2026-12-25T15:04:38.887570+00:00",
     "status": "opened",
