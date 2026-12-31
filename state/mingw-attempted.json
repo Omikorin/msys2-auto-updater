@@ -1,9 +1,9 @@
 {
   "mingw-w64-a52dec": {
-    "at": "2026-12-29T16:39:38.705403+00:00",
-    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://liba52.sourceforge.io/files/a52dec-0.8.0.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "at": "2026-12-31T04:47:56.090268+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://liba52.sourceforge.io/files/a52dec-0.8.1.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
     "status": "failed",
-    "version": "0.8.0"
+    "version": "0.8.1"
   },
   "mingw-w64-aas-sign": {
     "at": "2026-12-25T21:15:56.946187+00:00",
@@ -132,6 +132,11 @@
     "status": "opened",
     "version": "2.11.1"
   },
+  "mingw-w64-devcon": {
+    "at": "2026-12-31T04:47:56.090268+00:00",
+    "status": "opened",
+    "version": "r1350.bc620750"
+  },
   "mingw-w64-dht": {
     "at": "2026-12-30T18:26:20.217681+00:00",
     "status": "opened",
@@ -183,6 +188,11 @@
     "at": "2026-12-29T16:39:38.705403+00:00",
     "status": "opened",
     "version": "2.8.23"
+  },
+  "mingw-w64-espeak-ng": {
+    "at": "2026-12-31T04:47:56.090268+00:00",
+    "status": "opened",
+    "version": "1.52.0.r774.gdd0b123d"
   },
   "mingw-w64-faac": {
     "at": "2026-12-29T00:03:34.922798+00:00",
@@ -986,6 +996,11 @@
     "status": "failed",
     "version": "0.21.0"
   },
+  "mingw-w64-python-pyshp": {
+    "at": "2026-12-31T04:47:56.090268+00:00",
+    "status": "opened",
+    "version": "3.2.1"
+  },
   "mingw-w64-python-python-discovery": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
@@ -1210,6 +1225,11 @@
     "status": "opened",
     "version": "2.8.0"
   },
+  "mingw-w64-stb": {
+    "at": "2026-12-31T04:47:56.090268+00:00",
+    "status": "opened",
+    "version": "r2587.2186693"
+  },
   "mingw-w64-stellarium": {
     "at": "2026-12-25T21:15:56.946187+00:00",
     "status": "opened",
@@ -1340,9 +1360,9 @@
     "version": "3.2.0"
   },
   "mingw-w64-wasm-bindgen": {
-    "at": "2026-12-25T02:39:47.591427+00:00",
+    "at": "2026-12-31T04:47:56.090268+00:00",
     "status": "opened",
-    "version": "0.2.131"
+    "version": "0.2.132"
   },
   "mingw-w64-wasm-pkg-tools": {
     "at": "2026-12-29T00:03:34.922798+00:00",
