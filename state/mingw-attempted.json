@@ -66,6 +66,11 @@
     "status": "opened",
     "version": "0.16.1"
   },
+  "mingw-w64-cargo-c": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "0.10.29"
+  },
   "mingw-w64-cargo-leptos": {
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
@@ -200,14 +205,19 @@
     "version": "2.2"
   },
   "mingw-w64-fargparse": {
-    "at": "2026-12-25T13:54:48.828977+00:00",
+    "at": "2027-01-01T06:02:49.163110+00:00",
     "status": "opened",
-    "version": "1.14.1"
+    "version": "1.14.2"
   },
   "mingw-w64-fast_float": {
     "at": "2026-12-25T01:04:14.941878+00:00",
     "status": "opened",
     "version": "9.0.2"
+  },
+  "mingw-w64-fastfetch": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "2.74.0"
   },
   "mingw-w64-flatbuffers": {
     "at": "2026-12-30T03:20:44.044350+00:00",
@@ -240,14 +250,14 @@
     "version": "2.8"
   },
   "mingw-w64-gftl": {
-    "at": "2026-12-25T14:19:01.493122+00:00",
+    "at": "2027-01-01T06:02:49.163110+00:00",
     "status": "opened",
-    "version": "1.19.1"
+    "version": "1.19.2"
   },
   "mingw-w64-gftl-shared": {
-    "at": "2026-12-25T14:19:01.493122+00:00",
+    "at": "2027-01-01T06:02:49.163110+00:00",
     "status": "opened",
-    "version": "1.14.1"
+    "version": "1.14.2"
   },
   "mingw-w64-gles-headers": {
     "at": "2026-12-29T19:55:38.812838+00:00",
@@ -263,6 +273,11 @@
     "at": "2026-12-25T22:20:56.050686+00:00",
     "status": "opened",
     "version": "0.10.63"
+  },
+  "mingw-w64-gojq": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "0.12.22"
   },
   "mingw-w64-gplugin": {
     "at": "2026-12-29T14:27:50.590598+00:00",
@@ -611,9 +626,9 @@
     "version": "2.20.0"
   },
   "mingw-w64-mopac": {
-    "at": "2026-12-29T16:39:38.705403+00:00",
+    "at": "2027-01-01T06:02:49.163110+00:00",
     "status": "opened",
-    "version": "23.3.0"
+    "version": "23.3.1"
   },
   "mingw-w64-msitools": {
     "at": "2026-12-30T18:38:48.855449+00:00",
@@ -624,6 +639,11 @@
     "at": "2026-12-29T14:27:50.590598+00:00",
     "status": "opened",
     "version": "4.0.51"
+  },
+  "mingw-w64-muparser": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "2.4.0"
   },
   "mingw-w64-neocmakelsp": {
     "at": "2026-12-25T05:04:24.094951+00:00",
@@ -651,9 +671,9 @@
     "version": "14.6.5"
   },
   "mingw-w64-oh-my-posh": {
-    "at": "2026-12-26T17:18:50.227295+00:00",
+    "at": "2027-01-01T06:02:49.163110+00:00",
     "status": "opened",
-    "version": "33.6.1"
+    "version": "33.7.0"
   },
   "mingw-w64-opencl-icd": {
     "at": "2026-12-25T04:23:25.234442+00:00",
@@ -714,6 +734,11 @@
     "status": "opened",
     "version": "2.100"
   },
+  "mingw-w64-perl-module-build-tiny": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "0.054"
+  },
   "mingw-w64-perl-readonly": {
     "at": "2026-12-26T17:18:50.227295+00:00",
     "status": "opened",
@@ -764,6 +789,11 @@
     "status": "opened",
     "version": "10.2.8"
   },
+  "mingw-w64-python-aioquic": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "1.11.0"
+  },
   "mingw-w64-python-aiormq": {
     "at": "2026-12-26T17:18:50.227295+00:00",
     "status": "opened",
@@ -788,6 +818,11 @@
     "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
     "version": "2.26.0"
+  },
+  "mingw-w64-python-attrs": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "26.2.0"
   },
   "mingw-w64-python-autopep8": {
     "at": "2026-12-26T17:18:50.227295+00:00",
@@ -820,10 +855,10 @@
     "version": "7.18.1"
   },
   "mingw-w64-python-csv23": {
-    "at": "2026-12-30T01:23:26.284005+00:00",
-    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/c/csv23/csv23-0.4.1.zip |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/c/csv23/csv23-0.4.2.zip |     Aborting... | ==> ERROR: Failed to generate new checksums",
     "status": "failed",
-    "version": "0.4.1"
+    "version": "0.4.2"
   },
   "mingw-w64-python-dotenv": {
     "at": "2026-12-26T13:19:44.604623+00:00",
@@ -831,9 +866,9 @@
     "version": "1.2.5"
   },
   "mingw-w64-python-fastapi": {
-    "at": "2026-12-30T23:41:32.853535+00:00",
+    "at": "2027-01-01T06:02:49.163110+00:00",
     "status": "opened",
-    "version": "0.170.8"
+    "version": "0.170.9"
   },
   "mingw-w64-python-flask-cors": {
     "at": "2026-12-29T12:51:03.868087+00:00",
@@ -845,6 +880,12 @@
     "reason": "pyproject_new_build_dep:wheel",
     "status": "failed",
     "version": "1.1.0"
+  },
+  "mingw-w64-python-fpdf2": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "reason": "pyproject_new_build_dep:wheel",
+    "status": "failed",
+    "version": "2.9.1"
   },
   "mingw-w64-python-geographiclib": {
     "at": "2026-12-30T23:41:32.853535+00:00",
@@ -887,6 +928,12 @@
     "status": "opened",
     "version": "2.21.3"
   },
+  "mingw-w64-python-lmdb": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "reason": "pyproject_new_build_dep:wheel",
+    "status": "failed",
+    "version": "3.1.0"
+  },
   "mingw-w64-python-lsp-ruff": {
     "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
@@ -898,10 +945,9 @@
     "version": "0.11"
   },
   "mingw-w64-python-nuitka": {
-    "at": "2026-12-30T23:41:32.853535+00:00",
-    "reason": "pyproject_new_build_dep:wheel",
-    "status": "failed",
-    "version": "4.5"
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "4.5.1"
   },
   "mingw-w64-python-optking": {
     "at": "2026-12-29T03:33:17.450406+00:00",
@@ -1026,10 +1072,15 @@
     "status": "opened",
     "version": "2026.12.2"
   },
-  "mingw-w64-python-sqlmodel": {
-    "at": "2026-12-30T23:41:32.853535+00:00",
+  "mingw-w64-python-send2trash": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
     "status": "opened",
-    "version": "0.0.67"
+    "version": "2.3.0"
+  },
+  "mingw-w64-python-sqlmodel": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "0.0.69"
   },
   "mingw-w64-python-sse-starlette": {
     "at": "2026-12-30T14:02:42.265241+00:00",
@@ -1058,9 +1109,9 @@
     "version": "4.8.0"
   },
   "mingw-w64-python-typer": {
-    "at": "2026-12-30T23:41:32.853535+00:00",
+    "at": "2027-01-01T06:02:49.163110+00:00",
     "status": "opened",
-    "version": "0.34.0"
+    "version": "0.35.0"
   },
   "mingw-w64-python-types-python-dateutil": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -1087,6 +1138,11 @@
     "at": "2026-12-30T01:23:26.284005+00:00",
     "status": "opened",
     "version": "26.12.1"
+  },
+  "mingw-w64-python-xlsxwriter": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "3.3.8"
   },
   "mingw-w64-python-xpra": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -1209,6 +1265,11 @@
     "at": "2026-12-27T04:32:00.210082+00:00",
     "status": "opened",
     "version": "4.10"
+  },
+  "mingw-w64-shimmy": {
+    "at": "2027-01-01T06:02:49.163110+00:00",
+    "status": "opened",
+    "version": "2.7.0"
   },
   "mingw-w64-shotcut": {
     "at": "2026-12-26T19:04:23.028723+00:00",
