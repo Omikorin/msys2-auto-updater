@@ -864,12 +864,6 @@
     "status": "opened",
     "version": "7.18.1"
   },
-  "mingw-w64-python-csv23": {
-    "at": "2027-01-01T06:02:49.163110+00:00",
-    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://pypi.org/packages/source/c/csv23/csv23-0.4.2.zip |     Aborting... | ==> ERROR: Failed to generate new checksums",
-    "status": "failed",
-    "version": "0.4.2"
-  },
   "mingw-w64-python-dotenv": {
     "at": "2026-12-26T13:19:44.604623+00:00",
     "status": "opened",
@@ -884,18 +878,6 @@
     "at": "2026-12-29T12:51:03.868087+00:00",
     "status": "opened",
     "version": "6.1.0"
-  },
-  "mingw-w64-python-folium": {
-    "at": "2026-12-30T00:26:44.032660+00:00",
-    "reason": "pyproject_new_build_dep:wheel",
-    "status": "failed",
-    "version": "1.1.0"
-  },
-  "mingw-w64-python-fpdf2": {
-    "at": "2027-01-01T06:02:49.163110+00:00",
-    "reason": "pyproject_new_build_dep:wheel",
-    "status": "failed",
-    "version": "2.9.1"
   },
   "mingw-w64-python-geographiclib": {
     "at": "2026-12-30T23:41:32.853535+00:00",
@@ -938,12 +920,6 @@
     "status": "opened",
     "version": "2.21.3"
   },
-  "mingw-w64-python-lmdb": {
-    "at": "2027-01-01T06:02:49.163110+00:00",
-    "reason": "pyproject_new_build_dep:wheel",
-    "status": "failed",
-    "version": "3.1.0"
-  },
   "mingw-w64-python-lsp-ruff": {
     "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
@@ -968,12 +944,6 @@
     "at": "2026-12-29T03:33:17.450406+00:00",
     "status": "opened",
     "version": "0.20.0"
-  },
-  "mingw-w64-python-pacdb": {
-    "at": "2026-12-30T14:09:31.032243+00:00",
-    "reason": "pyproject_new_build_dep:hatchling",
-    "status": "failed",
-    "version": "0.3.0"
   },
   "mingw-w64-python-passlib": {
     "at": "2026-12-30T14:02:42.265241+00:00",
@@ -1034,12 +1004,6 @@
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
     "version": "4.2.1"
-  },
-  "mingw-w64-python-pylint-venv": {
-    "at": "2026-12-30T14:02:42.265241+00:00",
-    "reason": "pyproject_new_build_dep:uv_build",
-    "status": "failed",
-    "version": "3.0.6"
   },
   "mingw-w64-python-pylsqpack": {
     "at": "2026-12-25T00:15:39.553552+00:00",
@@ -1138,12 +1102,6 @@
     "status": "opened",
     "version": "6.0.12.20261230"
   },
-  "mingw-w64-python-url-normalize": {
-    "at": "2026-12-29T01:01:28.617910+00:00",
-    "reason": "pyproject_new_build_dep:wheel",
-    "status": "failed",
-    "version": "4.1.0"
-  },
   "mingw-w64-python-wcwidth": {
     "at": "2026-12-30T23:41:32.853535+00:00",
     "status": "opened",
@@ -1163,12 +1121,6 @@
     "at": "2026-12-25T00:15:39.553552+00:00",
     "status": "opened",
     "version": "7.0.3"
-  },
-  "mingw-w64-python-zxing-cpp": {
-    "at": "2026-12-29T01:01:28.617910+00:00",
-    "reason": "pyproject_new_build_dep:wheel",
-    "status": "failed",
-    "version": "3.2.3"
   },
   "mingw-w64-qbittorrent": {
     "at": "2026-12-30T01:37:27.993637+00:00",
