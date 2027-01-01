@@ -1,9 +1,9 @@
 {
   "mingw-w64-a52dec": {
-    "at": "2026-12-31T04:47:56.090268+00:00",
-    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://liba52.sourceforge.io/files/a52dec-0.8.1.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
+    "at": "2027-01-01T17:22:04.052000+00:00",
+    "reason": "updpkgsums failed: ==> ERROR: Failure while downloading https://liba52.sourceforge.io/files/a52dec-0.8.2.tar.gz |     Aborting... | ==> ERROR: Failed to generate new checksums",
     "status": "failed",
-    "version": "0.8.1"
+    "version": "0.8.2"
   },
   "mingw-w64-aas-sign": {
     "at": "2026-12-25T21:15:56.946187+00:00",
@@ -177,6 +177,11 @@
     "at": "2026-12-29T17:02:43.444806+00:00",
     "status": "opened",
     "version": "0.0.r58.1931c3e"
+  },
+  "mingw-w64-edit": {
+    "at": "2027-01-01T17:22:04.052000+00:00",
+    "status": "opened",
+    "version": "2.1.0"
   },
   "mingw-w64-egl-headers": {
     "at": "2026-12-29T17:02:43.444806+00:00",
@@ -671,9 +676,9 @@
     "version": "14.6.5"
   },
   "mingw-w64-oh-my-posh": {
-    "at": "2027-01-01T06:02:49.163110+00:00",
+    "at": "2027-01-01T17:22:04.052000+00:00",
     "status": "opened",
-    "version": "33.7.0"
+    "version": "33.7.1"
   },
   "mingw-w64-opencl-icd": {
     "at": "2026-12-25T04:23:25.234442+00:00",
@@ -745,9 +750,9 @@
     "version": "2.06"
   },
   "mingw-w64-pfunit": {
-    "at": "2026-12-25T20:55:36.282906+00:00",
+    "at": "2027-01-01T17:22:04.052000+00:00",
     "status": "opened",
-    "version": "4.24.1"
+    "version": "4.25.0"
   },
   "mingw-w64-pkgconf": {
     "at": "2026-12-29T21:12:16.209249+00:00",
@@ -770,9 +775,9 @@
     "version": "0.1.17"
   },
   "mingw-w64-pragtical": {
-    "at": "2026-12-25T20:55:36.282906+00:00",
+    "at": "2027-01-01T17:22:04.052000+00:00",
     "status": "opened",
-    "version": "3.16.0"
+    "version": "3.17.0"
   },
   "mingw-w64-proj": {
     "at": "2026-12-25T01:57:25.027566+00:00",
@@ -785,9 +790,9 @@
     "version": "0.3.0"
   },
   "mingw-w64-python-aio-pika": {
-    "at": "2026-12-26T17:18:50.227295+00:00",
+    "at": "2027-01-01T17:22:04.052000+00:00",
     "status": "opened",
-    "version": "10.2.8"
+    "version": "10.2.9"
   },
   "mingw-w64-python-aioquic": {
     "at": "2027-01-01T06:02:49.163110+00:00",
@@ -828,6 +833,11 @@
     "at": "2026-12-26T17:18:50.227295+00:00",
     "status": "opened",
     "version": "2.4.0"
+  },
+  "mingw-w64-python-av": {
+    "at": "2027-01-01T17:22:04.052000+00:00",
+    "status": "opened",
+    "version": "19.2.0"
   },
   "mingw-w64-python-boto3": {
     "at": "2026-12-30T23:41:32.853535+00:00",
@@ -909,9 +919,9 @@
     "version": "6.179.0"
   },
   "mingw-w64-python-imagesize": {
-    "at": "2026-12-26T17:18:50.227295+00:00",
+    "at": "2027-01-01T17:22:04.052000+00:00",
     "status": "opened",
-    "version": "2.0.2"
+    "version": "2.0.3"
   },
   "mingw-w64-python-json5": {
     "at": "2026-12-29T03:33:17.450406+00:00",
@@ -945,9 +955,9 @@
     "version": "0.11"
   },
   "mingw-w64-python-nuitka": {
-    "at": "2027-01-01T06:02:49.163110+00:00",
+    "at": "2027-01-01T17:22:04.052000+00:00",
     "status": "opened",
-    "version": "4.5.1"
+    "version": "4.5.2"
   },
   "mingw-w64-python-optking": {
     "at": "2026-12-29T03:33:17.450406+00:00",
@@ -994,6 +1004,11 @@
     "at": "2026-12-29T12:51:03.868087+00:00",
     "status": "opened",
     "version": "1.6.0"
+  },
+  "mingw-w64-python-pycparser": {
+    "at": "2027-01-01T17:22:04.052000+00:00",
+    "status": "opened",
+    "version": "3.13"
   },
   "mingw-w64-python-pycryptodome": {
     "at": "2026-12-26T22:21:38.099272+00:00",
@@ -1053,9 +1068,9 @@
     "version": "1.9.16"
   },
   "mingw-w64-python-pyvcd": {
-    "at": "2026-12-28T22:41:19.762435+00:00",
+    "at": "2027-01-01T17:22:04.052000+00:00",
     "status": "opened",
-    "version": "0.5.5"
+    "version": "0.5.6"
   },
   "mingw-w64-python-qstylizer": {
     "at": "2026-12-29T03:33:17.450406+00:00",
