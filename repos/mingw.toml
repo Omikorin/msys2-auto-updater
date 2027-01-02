@@ -117,6 +117,7 @@ globs = [
   "mingw-w64-nodejs*",
   "mingw-w64-onnx*",
   "mingw-w64-python",
+  "mingw-w64-python-passagemath*",
   "mingw-w64-qt6-*",
   "mingw-w64-rust",
   "mingw-w64-vtk",
